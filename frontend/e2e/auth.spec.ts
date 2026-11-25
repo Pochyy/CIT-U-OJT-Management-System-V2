@@ -154,10 +154,12 @@ test('student attendance exposes leave, timesheets, journals, and DTR', async ({
     .click()
   await expect(page.getByRole('heading', { name: 'Attendance' })).toBeVisible()
   const noPlacement = page.getByText('No active internship')
+  const leaveHeading = page.getByRole('heading', { name: 'Leave requests' })
+  await expect(noPlacement.or(leaveHeading).first()).toBeVisible({ timeout: 15_000 })
   if (await noPlacement.isVisible().catch(() => false)) {
     await expect(noPlacement).toBeVisible()
   } else {
-    await expect(page.getByRole('heading', { name: 'Leave requests' })).toBeVisible()
+    await expect(leaveHeading).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Weekly timesheets' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Weekly journals' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Download DTR' })).toBeVisible()
