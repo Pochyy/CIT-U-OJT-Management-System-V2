@@ -60,6 +60,8 @@ class AuthServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private LoginRateLimiter loginRateLimiter;
 
     private AuthService authService;
     private Clock clock;
@@ -81,6 +83,7 @@ class AuthServiceTest {
                 passwordEncoder,
                 jwtService,
                 properties,
+                loginRateLimiter,
                 clock
         );
 

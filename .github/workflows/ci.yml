@@ -45,3 +45,70 @@ jobs:
           cache: maven
       - run: chmod +x mvnw
       - run: ./mvnw -B verify
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: ojt_v2
+          MYSQL_USER: ojt
+          MYSQL_PASSWORD: ojt_dev_password
+          MYSQL_ROOT_PASSWORD: root_dev_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot_dev_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Install frontend dependencies and browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Start backend and run Playwright
+        run: |
+          chmod +x mvnw
+          export DB_URL='jdbc:mysql://127.0.0.1:3306/ojt_v2?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+          export DB_USERNAME=ojt
+          export DB_PASSWORD=ojt_dev_password
+          export APP_JWT_SECRET='ci-only-secret-that-is-long-enough-for-hs512-signing-and-verification-1234567890'
+          export APP_SEED_ENABLED=true
+          export SPRING_PROFILES_ACTIVE=dev
+          export APP_STORAGE_PROVIDER=local
+          export APP_STORAGE_LOCAL_ROOT=./uploads
+          export APP_MAIL_ENABLED=false
+          ./mvnw -B -q spring-boot:run > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+              break
+            fi
+            sleep 2
+          done
+          if ! curl -sf http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+            tail -n 80 /tmp/backend.log
+            exit 1
+          fi
+          cd ../frontend
+          if ! npm run test:e2e; then
+            echo '--- backend log ---'
+            tail -n 120 /tmp/backend.log
+            exit 1
+          fi
+        working-directory: backend

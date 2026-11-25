@@ -1,25 +1,101 @@
+/* eslint-disable react-refresh/only-export-components */
+import { lazy } from 'react'
 import { createBrowserRouter, Outlet } from 'react-router-dom'
 
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { RegisterPage } from '@/features/auth/pages/RegisterPage'
-import { AnnouncementsPage } from '@/features/announcements/pages/AnnouncementsPage'
-import { CompanyApplicantsPage } from '@/features/company/pages/CompanyApplicantsPage'
-import { CompanyCertificatesPage } from '@/features/company/pages/CompanyCertificatesPage'
-import { CompanyDashboard } from '@/features/company/pages/CompanyDashboard'
-import { CompanyPostingsPage } from '@/features/company/pages/CompanyPostingsPage'
-import { CompanyVerificationPage } from '@/features/company/pages/CompanyVerificationPage'
-import { CoordinatorDashboard } from '@/features/coordinator/pages/CoordinatorDashboard'
-import { CoordinatorProgressPage } from '@/features/coordinator/pages/CoordinatorProgressPage'
-import { CoordinatorVerificationPage } from '@/features/coordinator/pages/CoordinatorVerificationPage'
-import { MessagesPage } from '@/features/messaging/pages/MessagesPage'
-import { NotFoundPage } from '@/features/app/pages/NotFoundPage'
-import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage'
-import { StudentApplicationsPage } from '@/features/student/pages/StudentApplicationsPage'
-import { StudentAttendancePage } from '@/features/student/pages/StudentAttendancePage'
-import { StudentCertificatesPage } from '@/features/student/pages/StudentCertificatesPage'
-import { StudentDashboard } from '@/features/student/pages/StudentDashboard'
-import { StudentOpportunitiesPage } from '@/features/student/pages/StudentOpportunitiesPage'
-import { StudentRequirementsPage } from '@/features/student/pages/StudentRequirementsPage'
+const LoginPage = lazy(() =>
+  import('@/features/auth/pages/LoginPage').then((module) => ({ default: module.LoginPage })),
+)
+const RegisterPage = lazy(() =>
+  import('@/features/auth/pages/RegisterPage').then((module) => ({ default: module.RegisterPage })),
+)
+const AnnouncementsPage = lazy(() =>
+  import('@/features/announcements/pages/AnnouncementsPage').then((module) => ({
+    default: module.AnnouncementsPage,
+  })),
+)
+const CompanyApplicantsPage = lazy(() =>
+  import('@/features/company/pages/CompanyApplicantsPage').then((module) => ({
+    default: module.CompanyApplicantsPage,
+  })),
+)
+const CompanyCertificatesPage = lazy(() =>
+  import('@/features/company/pages/CompanyCertificatesPage').then((module) => ({
+    default: module.CompanyCertificatesPage,
+  })),
+)
+const CompanyDashboard = lazy(() =>
+  import('@/features/company/pages/CompanyDashboard').then((module) => ({
+    default: module.CompanyDashboard,
+  })),
+)
+const CompanyPostingsPage = lazy(() =>
+  import('@/features/company/pages/CompanyPostingsPage').then((module) => ({
+    default: module.CompanyPostingsPage,
+  })),
+)
+const CompanyVerificationPage = lazy(() =>
+  import('@/features/company/pages/CompanyVerificationPage').then((module) => ({
+    default: module.CompanyVerificationPage,
+  })),
+)
+const CoordinatorDashboard = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorDashboard').then((module) => ({
+    default: module.CoordinatorDashboard,
+  })),
+)
+const CoordinatorProgressPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorProgressPage').then((module) => ({
+    default: module.CoordinatorProgressPage,
+  })),
+)
+const CoordinatorVerificationPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorVerificationPage').then((module) => ({
+    default: module.CoordinatorVerificationPage,
+  })),
+)
+const MessagesPage = lazy(() =>
+  import('@/features/messaging/pages/MessagesPage').then((module) => ({
+    default: module.MessagesPage,
+  })),
+)
+const NotFoundPage = lazy(() =>
+  import('@/features/app/pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })),
+)
+const NotificationsPage = lazy(() =>
+  import('@/features/notifications/pages/NotificationsPage').then((module) => ({
+    default: module.NotificationsPage,
+  })),
+)
+const StudentApplicationsPage = lazy(() =>
+  import('@/features/student/pages/StudentApplicationsPage').then((module) => ({
+    default: module.StudentApplicationsPage,
+  })),
+)
+const StudentAttendancePage = lazy(() =>
+  import('@/features/student/pages/StudentAttendancePage').then((module) => ({
+    default: module.StudentAttendancePage,
+  })),
+)
+const StudentCertificatesPage = lazy(() =>
+  import('@/features/student/pages/StudentCertificatesPage').then((module) => ({
+    default: module.StudentCertificatesPage,
+  })),
+)
+const StudentDashboard = lazy(() =>
+  import('@/features/student/pages/StudentDashboard').then((module) => ({
+    default: module.StudentDashboard,
+  })),
+)
+const StudentOpportunitiesPage = lazy(() =>
+  import('@/features/student/pages/StudentOpportunitiesPage').then((module) => ({
+    default: module.StudentOpportunitiesPage,
+  })),
+)
+const StudentRequirementsPage = lazy(() =>
+  import('@/features/student/pages/StudentRequirementsPage').then((module) => ({
+    default: module.StudentRequirementsPage,
+  })),
+)
 import { HomeRedirect } from '@/routes/HomeRedirect'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
 import { PublicOnly } from '@/routes/PublicOnly'

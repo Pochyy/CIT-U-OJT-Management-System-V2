@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes and verification evidence: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md), [`docs/PHASE_2_NOTES.md`](./docs/PHASE_2_NOTES.md), [`docs/PHASE_3_NOTES.md`](./docs/PHASE_3_NOTES.md), [`docs/PHASE_4_NOTES.md`](./docs/PHASE_4_NOTES.md), and [`docs/PHASE_5_NOTES.md`](./docs/PHASE_5_NOTES.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_6_NOTES.md`](./docs/PHASE_6_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
 ## Stack
 
@@ -57,6 +57,16 @@ npm run dev
 
 App: `http://localhost:5174`.
 
+## Full Docker stack
+
+```bash
+cp .env.example .env
+# replace APP_JWT_SECRET before starting
+docker compose up --build -d
+```
+
+Frontend: `http://localhost:5174` — API: `http://localhost:8080`. The Compose stack runs the `dev` profile with seeded demo accounts. See the runbook for production settings.
+
 ## Verification
 
 ```bash
@@ -67,12 +77,15 @@ npm run test
 npm run build
 
 cd ../backend
-./mvnw verify
+./mvnw verify   # Testcontainers integration test runs when Docker is available
+
+cd ../frontend
+npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 ```
 
-## Current scope (Phases 1–5)
+## Current scope (Phases 1–6)
 
-- Monorepo scaffold, Tailwind design tokens, routing shell.
+- Monorepo scaffold, Tailwind design tokens, lazy-loaded routing shell.
 - JWT access token + rotating refresh cookie, `@PreAuthorize` RBAC, ownership-ready principal.
 - Bean Validation, RFC 9457 error responses, OpenAPI.
 - Flyway baseline schema, `ddl-auto=validate`.
@@ -85,7 +98,12 @@ cd ../backend
 - In-app notifications for applications, decisions, and withdrawals.
 - Attendance clock-in/out with idempotency, Manila timezone, late status, derived absences, hours ledger, and coordinator CSV export.
 - Role-scoped messaging, announcement authoring/feeds, server-generated certificates with public verification, and optional email delivery.
+- Login rate limiting, refresh-token cleanup, production config guards, Docker packaging, Testcontainers integration test, Playwright E2E, and a small initial bundle.
 - Dev-only seed accounts, CI pipeline.
+
+## CI
+
+GitHub Actions runs three jobs on `v2`: frontend lint/typecheck/Vitest/build, backend `mvn verify`, and a Playwright E2E job against a MySQL service.
 
 ## Storage
 
@@ -94,6 +112,8 @@ cd ../backend
 ## Security notes
 
 - Access tokens live in memory only; refresh tokens are httpOnly cookies.
-- Document access is owner-checked; coordinators can review all submissions.
-- No production credentials are committed; `.env` is ignored and the prod profile fails fast without env vars.
+- Login failures are rate-limited per IP and identifier; expired refresh tokens are purged daily.
+- Document and certificate access are owner-checked; coordinators can review all submissions.
+- No production credentials are committed; `.env` is ignored and the prod profile fails fast without DB, JWT, and CORS env vars.
 - The dev seeder is disabled outside the `dev` profile.
+- Email delivery is optional and disabled by default.

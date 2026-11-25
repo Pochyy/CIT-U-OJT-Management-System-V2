@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 
 @SpringBootApplication
 @EnableConfigurationProperties({AppProperties.class, StorageProperties.class, AttendanceProperties.class})
+@org.springframework.scheduling.annotation.EnableScheduling
 public class OjtApplication {
 
     public static void main(String[] args) {

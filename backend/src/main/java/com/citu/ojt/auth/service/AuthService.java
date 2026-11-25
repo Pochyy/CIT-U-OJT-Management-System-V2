@@ -34,6 +34,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AppProperties properties;
+    private final LoginRateLimiter loginRateLimiter;
     private final Clock clock;
 
     public AuthService(
@@ -44,6 +45,7 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             AppProperties properties,
+            LoginRateLimiter loginRateLimiter,
             Clock clock
     ) {
         this.userRepository = userRepository;
@@ -53,18 +55,32 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.properties = properties;
+        this.loginRateLimiter = loginRateLimiter;
         this.clock = clock;
     }
 
     @Transactional
     public AuthResult login(LoginRequest request, String userAgent, String ipAddress) {
-        User user = resolveUser(request.login());
+        String rateKey = rateKey(ipAddress, request.login());
+        loginRateLimiter.checkAllowed(rateKey);
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw invalidCredentials();
+        User user;
+        try {
+            user = resolveUser(request.login());
+
+            if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+                throw invalidCredentials();
+            }
+
+            assertAccountUsable(user);
+        } catch (ApiException ex) {
+            if (ex.getStatus() == HttpStatus.UNAUTHORIZED || ex.getStatus() == HttpStatus.FORBIDDEN) {
+                loginRateLimiter.recordFailure(rateKey);
+            }
+            throw ex;
         }
 
-        assertAccountUsable(user);
+        loginRateLimiter.clear(rateKey);
         return issueTokens(user, UUID.randomUUID().toString(), userAgent, ipAddress);
     }
 
@@ -173,6 +189,15 @@ public class AuthService {
             return null;
         }
         return value.length() <= maxLength ? value : value.substring(0, maxLength);
+    }
+
+    private String rateKey(String ipAddress, String identifier) {
+        String ip = ipAddress == null || ipAddress.isBlank() ? "unknown" : ipAddress;
+        String login = identifier == null ? "" : identifier.trim().toLowerCase();
+        if (login.length() > 120) {
+            login = login.substring(0, 120);
+        }
+        return ip + "|" + login;
     }
 
     private ApiException invalidCredentials() {
