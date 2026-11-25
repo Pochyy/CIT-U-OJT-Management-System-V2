@@ -83,3 +83,6 @@ app:
   attendance:
     zone: ${APP_ATTENDANCE_ZONE:Asia/Manila}
     late-cutoff: ${APP_ATTENDANCE_LATE_CUTOFF:09:00}
+  mail:
+    enabled: ${APP_MAIL_ENABLED:false}
+    from: ${APP_MAIL_FROM:no-reply@citu.edu}

@@ -3,6 +3,7 @@ package com.citu.ojt.notification.service;
 import com.citu.ojt.notification.api.NotificationResponse;
 import com.citu.ojt.notification.domain.Notification;
 import com.citu.ojt.notification.repository.NotificationRepository;
+import com.citu.ojt.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,10 +15,19 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
     private final Clock clock;
 
-    public NotificationService(NotificationRepository notificationRepository, Clock clock) {
+    public NotificationService(
+            NotificationRepository notificationRepository,
+            UserRepository userRepository,
+            EmailService emailService,
+            Clock clock
+    ) {
         this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
+        this.emailService = emailService;
         this.clock = clock;
     }
 
@@ -31,6 +41,11 @@ public class NotificationService {
         notification.setEntityType(entityType);
         notification.setEntityId(entityId);
         notificationRepository.save(notification);
+
+        userRepository.findById(userId)
+                .map(user -> user.getEmail())
+                .filter(email -> email != null && !email.isBlank())
+                .ifPresent(email -> emailService.send(email, title, body));
     }
 
     @Transactional(readOnly = true)
