@@ -112,3 +112,32 @@ jobs:
             exit 1
           fi
         working-directory: backend
+      - name: Report Playwright failures
+        if: failure()
+        working-directory: frontend
+        run: |
+          node <<'NODE'
+          const fs = require('fs')
+          const file = 'test-results/results.json'
+          if (!fs.existsSync(file)) process.exit(0)
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'))
+          const clean = (value) => String(value || 'unknown failure')
+            .replace(/\r?\n/g, ' | ')
+            .replace(/%/g, '%25')
+            .slice(0, 900)
+          const walk = (suite) => {
+            for (const spec of suite.specs || []) {
+              for (const test of spec.tests || []) {
+                const messages = (test.results || [])
+                  .flatMap((result) => result.errors || [])
+                  .map((error) => error.message || error.value || '')
+                  .filter(Boolean)
+                if (messages.length > 0) {
+                  console.log(`::error title=Playwright: ${clean(spec.title)}::${clean(messages.join(' | '))}`)
+                }
+              }
+            }
+            for (const child of suite.suites || []) walk(child)
+          }
+          for (const suite of report.suites || []) walk(suite)
+          NODE
