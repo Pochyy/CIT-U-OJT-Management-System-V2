@@ -9,14 +9,14 @@ export function CompanyDashboard() {
   return (
     <PortalShell
       title="Company dashboard"
-      description="Your hiring workspace. Phase 1 delivers the secure session, routing, and layout foundation; posting and applicant tools land in the next phases."
+      description="Your hiring workspace. Submit verification documents, manage company details, and prepare internship postings."
     >
       <PhaseOnePanel
         user={user}
         nextSteps={[
-          'Complete the company profile and submit verification documents.',
-          'Publish internship postings with slot and hour requirements.',
-          'Review applicants, shortlist, and issue certificates.',
+          'Upload the business permit, MOA, accreditation, and training plan.',
+          'Publish internship postings with slot and hour requirements (Phase 3).',
+          'Review applicants and issue certificates (Phase 3–5).',
         ]}
       />
     </PortalShell>

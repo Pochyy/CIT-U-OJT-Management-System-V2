@@ -1,4 +1,5 @@
 import { useAuth } from '@/features/auth/auth-context'
+import { CoordinatorInviteCard } from '@/features/coordinator/components/CoordinatorInviteCard'
 import { PhaseOnePanel } from '@/features/dashboard/PhaseOnePanel'
 import { PortalShell } from '@/features/dashboard/PortalShell'
 
@@ -9,7 +10,7 @@ export function CoordinatorDashboard() {
   return (
     <PortalShell
       title="Coordinator dashboard"
-      description="Your oversight workspace. Phase 1 delivers the secure session, routing, and layout foundation; verification and monitoring tools land in the next phases."
+      description="Your oversight workspace. Review verification submissions, monitor progress, and invite additional coordinators."
     >
       <PhaseOnePanel
         user={user}
@@ -19,6 +20,7 @@ export function CoordinatorDashboard() {
           'Publish announcements and manage partner companies.',
         ]}
       />
+      <CoordinatorInviteCard />
     </PortalShell>
   )
 }

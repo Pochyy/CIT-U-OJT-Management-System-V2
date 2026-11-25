@@ -9,14 +9,14 @@ export function StudentDashboard() {
   return (
     <PortalShell
       title="Student dashboard"
-      description="Your OJT workspace. Phase 1 delivers the secure session, routing, and layout foundation; internship features land in the next phases."
+      description="Your OJT workspace. Upload requirements, track coordinator verification, and prepare for internship applications."
     >
       <PhaseOnePanel
         user={user}
         nextSteps={[
-          'Complete your student profile and upload OJT requirements.',
-          'Browse open internships and submit applications.',
-          'Track application status and log daily attendance.',
+          'Upload all OJT requirements and monitor their verification status.',
+          'Browse open internships and submit applications (Phase 3).',
+          'Log daily attendance and track completed OJT hours (Phase 4).',
         ]}
       />
     </PortalShell>

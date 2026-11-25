@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Phase 1 delivery notes and verification evidence are in [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes and verification evidence: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) and [`docs/PHASE_2_NOTES.md`](./docs/PHASE_2_NOTES.md).
 
 ## Stack
 
@@ -70,16 +70,24 @@ cd ../backend
 ./mvnw verify
 ```
 
-## Phase 1 scope
+## Current scope (Phases 1–2)
 
 - Monorepo scaffold, Tailwind design tokens, routing shell.
 - JWT access token + rotating refresh cookie, `@PreAuthorize` RBAC, ownership-ready principal.
 - Bean Validation, RFC 9457 error responses, OpenAPI.
 - Flyway baseline schema, `ddl-auto=validate`.
+- Student and company self-registration; invite-only coordinator onboarding.
+- Unified document pipeline: upload, private download, coordinator queue, atomic review, audit trail, aggregate verification status.
+- Local/S3 storage adapter and 10 MB PDF/PNG/JPEG validation.
 - Dev-only seed accounts, CI pipeline.
+
+## Storage
+
+`APP_STORAGE_PROVIDER=local` writes to `backend/uploads` (gitignored). `s3` uses a private S3-compatible bucket; set `APP_S3_BUCKET`, `APP_S3_REGION`, and optionally `APP_S3_ENDPOINT` for MinIO. Files are streamed through authenticated endpoints, never exposed as public URLs.
 
 ## Security notes
 
 - Access tokens live in memory only; refresh tokens are httpOnly cookies.
-- No credentials are committed; `.env` is ignored.
+- Document access is owner-checked; coordinators can review all submissions.
+- No production credentials are committed; `.env` is ignored and the prod profile fails fast without env vars.
 - The dev seeder is disabled outside the `dev` profile.

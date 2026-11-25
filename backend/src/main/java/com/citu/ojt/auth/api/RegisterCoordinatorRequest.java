@@ -1,0 +1,16 @@
+package com.citu.ojt.auth.api;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record RegisterCoordinatorRequest(
+        @NotBlank String inviteToken,
+        @NotBlank @Size(max = 100) String firstName,
+        @NotBlank @Size(max = 100) String lastName,
+        @NotBlank @Size(min = 8, max = 72) String password,
+        @NotBlank String confirmPassword,
+        @Size(max = 150) String department,
+        @Size(max = 150) String program,
+        @Size(max = 50) String employeeNumber
+) {
+}

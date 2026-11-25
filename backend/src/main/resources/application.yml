@@ -43,6 +43,11 @@ management:
     health:
       show-details: never
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -67,3 +72,11 @@ app:
     student-password: ${APP_SEED_STUDENT_PASSWORD:ChangeMe123!}
     company-email: ${APP_SEED_COMPANY_EMAIL:company@example.com}
     company-password: ${APP_SEED_COMPANY_PASSWORD:ChangeMe123!}
+  storage:
+    provider: ${APP_STORAGE_PROVIDER:local}
+    local-root: ${APP_STORAGE_LOCAL_ROOT:./uploads}
+    s3:
+      bucket: ${APP_S3_BUCKET:}
+      region: ${APP_S3_REGION:ap-southeast-1}
+      endpoint: ${APP_S3_ENDPOINT:}
+      key-prefix: ${APP_S3_KEY_PREFIX:ojt/}

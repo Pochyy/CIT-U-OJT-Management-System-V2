@@ -42,6 +42,12 @@ public class StudentProfile {
     @Column(length = 50)
     private String phone;
 
+    @Column(name = "verification_status", nullable = false, length = 32)
+    private String verificationStatus = "PENDING";
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -104,6 +110,22 @@ public class StudentProfile {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public void setVerificationStatus(String verificationStatus) {
+        this.verificationStatus = verificationStatus;
+    }
+
+    public LocalDateTime getVerifiedAt() {
+        return verifiedAt;
+    }
+
+    public void setVerifiedAt(LocalDateTime verifiedAt) {
+        this.verifiedAt = verifiedAt;
     }
 
     public LocalDateTime getCreatedAt() {

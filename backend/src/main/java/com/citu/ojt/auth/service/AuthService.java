@@ -6,6 +6,7 @@ import com.citu.ojt.auth.domain.RefreshToken;
 import com.citu.ojt.auth.repository.RefreshTokenRepository;
 import com.citu.ojt.common.config.AppProperties;
 import com.citu.ojt.common.error.ApiException;
+import com.citu.ojt.common.security.Tokens;
 import com.citu.ojt.company.domain.CompanyProfile;
 import com.citu.ojt.company.repository.CompanyProfileRepository;
 import com.citu.ojt.security.JwtService;
@@ -19,21 +20,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 
 @Service
 public class AuthService {
-
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final int REFRESH_TOKEN_BYTES = 32;
 
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
@@ -83,7 +75,7 @@ public class AuthService {
         }
 
         LocalDateTime now = LocalDateTime.now(clock);
-        RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
+        RefreshToken current = refreshTokenRepository.findByTokenHash(Tokens.sha256(rawRefreshToken))
                 .orElseThrow(this::invalidRefreshToken);
 
         if (current.getRevokedAt() != null) {
@@ -110,7 +102,7 @@ public class AuthService {
             return;
         }
 
-        refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
+        refreshTokenRepository.findByTokenHash(Tokens.sha256(rawRefreshToken))
                 .ifPresent(token -> refreshTokenRepository.revokeFamily(
                         token.getFamilyId(), LocalDateTime.now(clock)));
     }
@@ -150,11 +142,11 @@ public class AuthService {
 
     private AuthResult issueTokens(User user, String familyId, String userAgent, String ipAddress) {
         LocalDateTime now = LocalDateTime.now(clock);
-        String rawRefreshToken = newRefreshToken();
+        String rawRefreshToken = Tokens.randomToken();
 
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setUser(user);
-        refreshToken.setTokenHash(hash(rawRefreshToken));
+        refreshToken.setTokenHash(Tokens.sha256(rawRefreshToken));
         refreshToken.setFamilyId(familyId);
         refreshToken.setCreatedAt(now);
         refreshToken.setExpiresAt(now.plus(properties.jwt().refreshTtl()));
@@ -174,22 +166,6 @@ public class AuthService {
         StudentProfile student = studentProfileRepository.findByUser_Id(user.getId()).orElse(null);
         CompanyProfile company = companyProfileRepository.findByUser_Id(user.getId()).orElse(null);
         return UserSummary.from(user, student, company);
-    }
-
-    private String newRefreshToken() {
-        byte[] bytes = new byte[REFRESH_TOKEN_BYTES];
-        SECURE_RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private String hash(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 is not available", ex);
-        }
     }
 
     private String truncate(String value, int maxLength) {

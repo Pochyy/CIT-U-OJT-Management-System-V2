@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  apiDownload,
   apiFetch,
   resetHttpState,
   setAccessToken,
@@ -84,5 +85,24 @@ describe('apiFetch', () => {
       code: 'FORBIDDEN',
       fieldErrors: { login: 'bad' },
     })
+  })
+
+  it('downloads a file with the access token and parses the filename', async () => {
+    setAccessToken('download-token')
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('file-bytes', {
+        status: 200,
+        headers: { 'Content-Disposition': 'attachment; filename="resume.pdf"' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await apiDownload('/documents/5/download')
+
+    expect(result.filename).toBe('resume.pdf')
+    expect(result.blob.size).toBeGreaterThan(0)
+    const request = fetchMock.mock.calls[0] as [string, RequestInit]
+    const headers = request[1].headers as Headers
+    expect(headers.get('Authorization')).toBe('Bearer download-token')
   })
 })

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { loginSchema } from '@/features/auth/schemas'
+import {
+  loginSchema,
+  registerCompanySchema,
+  registerCoordinatorSchema,
+  registerStudentSchema,
+} from '@/features/auth/schemas'
 
 describe('loginSchema', () => {
   it('rejects an empty identifier', () => {
@@ -22,5 +27,52 @@ describe('loginSchema', () => {
     if (result.success) {
       expect(result.data.login).toBe('2026-0001')
     }
+  })
+})
+
+describe('registration schemas', () => {
+  it('accepts a valid student registration', () => {
+    const result = registerStudentSchema.safeParse({
+      studentNumber: '2026-9999',
+      firstName: 'Demo',
+      lastName: 'Student',
+      studentPassword: 'password123',
+      confirmPassword: 'password123',
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects mismatched student passwords', () => {
+    const result = registerStudentSchema.safeParse({
+      studentNumber: '2026-9999',
+      firstName: 'Demo',
+      lastName: 'Student',
+      studentPassword: 'password123',
+      confirmPassword: 'different123',
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('requires a valid company email', () => {
+    const result = registerCompanySchema.safeParse({
+      companyName: 'Acme',
+      email: 'not-an-email',
+      firstName: 'Ana',
+      lastName: 'Cruz',
+      companyPassword: 'password123',
+      confirmPassword: 'password123',
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('requires a coordinator invite token', () => {
+    const result = registerCoordinatorSchema.safeParse({
+      inviteToken: '',
+      firstName: 'New',
+      lastName: 'Coordinator',
+      coordinatorPassword: 'password123',
+      confirmPassword: 'password123',
+    })
+    expect(result.success).toBe(false)
   })
 })

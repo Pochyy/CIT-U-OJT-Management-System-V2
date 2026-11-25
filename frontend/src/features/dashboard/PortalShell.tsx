@@ -38,7 +38,7 @@ const NAVIGATION: Record<Role, NavItem[]> = {
     { label: 'Profile', icon: UserRound },
     { label: 'Opportunities', icon: BriefcaseBusiness },
     { label: 'My applications', icon: FileText },
-    { label: 'Requirements', icon: ClipboardCheck },
+    { label: 'Requirements', icon: ClipboardCheck, to: '/student/requirements' },
     { label: 'Attendance', icon: CalendarCheck },
     { label: 'Messages', icon: MessagesSquare },
     { label: 'Notifications', icon: Bell },
@@ -46,7 +46,7 @@ const NAVIGATION: Record<Role, NavItem[]> = {
   COMPANY: [
     { label: 'Dashboard', icon: LayoutDashboard, to: '/company' },
     { label: 'Company profile', icon: Building2 },
-    { label: 'Verification', icon: ShieldCheck },
+    { label: 'Verification', icon: ShieldCheck, to: '/company/verification' },
     { label: 'Internship postings', icon: BriefcaseBusiness },
     { label: 'Applicants', icon: Users },
     { label: 'Certificates', icon: Award },
@@ -54,7 +54,7 @@ const NAVIGATION: Record<Role, NavItem[]> = {
   ],
   COORDINATOR: [
     { label: 'Dashboard', icon: LayoutDashboard, to: '/coordinator' },
-    { label: 'Verification queue', icon: ShieldCheck },
+    { label: 'Verification queue', icon: ShieldCheck, to: '/coordinator/verification' },
     { label: 'Students', icon: Users },
     { label: 'Companies', icon: Building2 },
     { label: 'Progress monitoring', icon: BarChart3 },

@@ -98,6 +98,65 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+export interface DownloadedBlob {
+  blob: Blob
+  filename: string
+}
+
+export async function apiDownload(path: string): Promise<DownloadedBlob> {
+  const headers = new Headers()
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`)
+  }
+
+  const send = (): Promise<Response> =>
+    fetch(`${API_BASE}${path}`, { headers, credentials: 'include' })
+
+  let response = await send()
+
+  if (response.status === 401 && refreshHandler) {
+    const renewed = await refreshHandler()
+    if (renewed) {
+      headers.set('Authorization', `Bearer ${renewed}`)
+      response = await send()
+    }
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromDisposition(response.headers.get('Content-Disposition')),
+  }
+}
+
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+function filenameFromDisposition(value: string | null): string {
+  if (!value) return 'document'
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(value)
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1])
+    } catch {
+      return 'document'
+    }
+  }
+  const quoted = /filename="([^"]+)"/i.exec(value)
+  return quoted?.[1] ?? 'document'
+}
+
 export function resetHttpState(): void {
   accessToken = null
   refreshHandler = null

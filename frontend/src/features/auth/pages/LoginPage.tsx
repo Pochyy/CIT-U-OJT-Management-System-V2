@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { GraduationCap, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/auth-context'
 import { loginSchema, type LoginInput } from '@/features/auth/schemas'
@@ -120,7 +120,10 @@ export function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-xs text-slate-500">
-              Account registration opens in Phase 2. Contact your OJT coordinator for access.
+              New to the portal?{' '}
+              <Link to="/register" className="font-semibold text-brand-800 hover:text-brand-600">
+                Create an account
+              </Link>
             </p>
           </Card>
         </div>
