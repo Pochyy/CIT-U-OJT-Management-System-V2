@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: #fdf2f3;
+  --color-brand-100: #fbe3e5;
+  --color-brand-200: #f5c7cb;
+  --color-brand-300: #ec9da4;
+  --color-brand-400: #df6a74;
+  --color-brand-500: #cf414d;
+  --color-brand-600: #b02533;
+  --color-brand-700: #921c29;
+  --color-brand-800: #7b1113;
+  --color-brand-900: #651114;
+  --color-gold-400: #f5c451;
+  --color-gold-500: #f1b82d;
+  --color-gold-600: #d99c16;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
