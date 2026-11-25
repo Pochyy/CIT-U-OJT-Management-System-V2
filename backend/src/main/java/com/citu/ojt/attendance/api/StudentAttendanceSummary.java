@@ -13,6 +13,7 @@ public record StudentAttendanceSummary(
         int presentDays,
         int lateDays,
         int absentDays,
+        int leaveDays,
         double attendanceRate,
         double progressPercent,
         String todayStatus,

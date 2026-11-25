@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_9_NOTES.md`](./docs/PHASE_9_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_10_NOTES.md`](./docs/PHASE_10_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
 ## Stack
 
@@ -83,7 +83,7 @@ cd ../frontend
 npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 ```
 
-## Current scope (Phases 1–9)
+## Current scope (Phases 1–10)
 
 - Monorepo scaffold, Tailwind design tokens, lazy-loaded routing shell.
 - JWT access token + rotating refresh cookie, `@PreAuthorize` RBAC, ownership-ready principal.
@@ -102,6 +102,7 @@ npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 - Account lifecycle: email verification, password reset/change, role-aware profiles/settings, session listing and revocation.
 - Coordinator console: searchable student/company directories, records, suspend/reactivate, verification overrides, live dashboards, audit viewer, and public certificate verification.
 - Academic terms, OJT enrollment, placement lifecycle, company supervisors, and MOA validity checks.
+- Term holidays, leave requests, weekly timesheets with corrections and locking, DTR PDFs, and weekly journals.
 - Dev-only seed accounts, CI pipeline.
 
 ## CI

@@ -1,4 +1,4 @@
-export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ABSENT' | 'LEAVE' | 'HALF_DAY' | 'NOT_STARTED'
+export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ABSENT' | 'LEAVE' | 'HALF_DAY' | 'NOT_STARTED' | 'HOLIDAY'
 
 export interface AttendanceDay {
   date: string
@@ -20,6 +20,7 @@ export interface StudentAttendanceSummary {
   presentDays: number
   lateDays: number
   absentDays: number
+  leaveDays: number
   attendanceRate: number
   progressPercent: number
   todayStatus: AttendanceStatus

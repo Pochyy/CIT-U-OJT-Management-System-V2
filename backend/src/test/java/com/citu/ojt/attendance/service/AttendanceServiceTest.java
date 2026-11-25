@@ -12,8 +12,11 @@ import com.citu.ojt.common.error.ApiException;
 import com.citu.ojt.company.domain.CompanyProfile;
 import com.citu.ojt.internship.domain.Internship;
 import com.citu.ojt.internship.domain.InternshipStatus;
+import com.citu.ojt.leave.repository.LeaveRequestRepository;
+import com.citu.ojt.placement.repository.PlacementRepository;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.term.repository.TermHolidayRepository;
 import com.citu.ojt.user.domain.Role;
 import com.citu.ojt.user.domain.User;
 import com.citu.ojt.user.domain.UserStatus;
@@ -54,6 +57,12 @@ class AttendanceServiceTest {
     private AttendanceRepository attendanceRepository;
     @Mock
     private StudentProfileRepository studentProfileRepository;
+    @Mock
+    private PlacementRepository placementRepository;
+    @Mock
+    private TermHolidayRepository holidayRepository;
+    @Mock
+    private LeaveRequestRepository leaveRepository;
     @Mock
     private AuditService auditService;
 
@@ -114,6 +123,10 @@ class AttendanceServiceTest {
         when(applicationRepository.findByIdForUpdate(30L)).thenReturn(Optional.of(application));
         when(attendanceRepository.save(any(AttendanceSession.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        when(placementRepository.findByApplication_Id(30L)).thenReturn(Optional.empty());
+        when(holidayRepository.findByTerm_IdAndHolidayDateBetween(any(), any(), any()))
+                .thenReturn(List.of());
+        when(leaveRepository.findByApplication_IdAndStatus(any(), any())).thenReturn(List.of());
     }
 
     @Test
@@ -199,7 +212,8 @@ class AttendanceServiceTest {
         assertThat(response.summary().expectedDays()).isEqualTo(5);
         assertThat(response.summary().presentDays()).isEqualTo(1);
         assertThat(response.summary().lateDays()).isEqualTo(1);
-        assertThat(response.summary().absentDays()).isEqualTo(3);
+        assertThat(response.summary().absentDays()).isEqualTo(2);
+        assertThat(response.summary().leaveDays()).isZero();
         assertThat(response.summary().completedHours()).isEqualTo(15.0);
         assertThat(response.summary().attendanceRate()).isEqualTo(40.0);
         assertThat(response.summary().canTimeIn()).isTrue();
@@ -227,9 +241,10 @@ class AttendanceServiceTest {
         assertThat(response.rows()).hasSize(1);
         assertThat(response.rows().get(0).days()).hasSize(5);
         assertThat(response.rows().get(0).presentDays()).isEqualTo(1);
-        assertThat(response.rows().get(0).absentDays()).isEqualTo(4);
+        assertThat(response.rows().get(0).absentDays()).isEqualTo(3);
         assertThat(response.rows().get(0).days().get("2026-03-02").status()).isEqualTo("PRESENT");
         assertThat(response.rows().get(0).days().get("2026-03-03").status()).isEqualTo("ABSENT");
+        assertThat(response.rows().get(0).days().get("2026-03-06").status()).isEqualTo("NOT_STARTED");
     }
 
     @Test
@@ -250,6 +265,9 @@ class AttendanceServiceTest {
                 applicationRepository,
                 attendanceRepository,
                 studentProfileRepository,
+                placementRepository,
+                holidayRepository,
+                leaveRepository,
                 new AttendanceProperties("Asia/Manila", LocalTime.of(9, 0)),
                 auditService,
                 clock

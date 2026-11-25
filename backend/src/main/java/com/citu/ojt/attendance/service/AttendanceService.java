@@ -15,8 +15,15 @@ import com.citu.ojt.audit.AuditService;
 import com.citu.ojt.common.config.AttendanceProperties;
 import com.citu.ojt.common.error.ApiException;
 import com.citu.ojt.internship.domain.Internship;
+import com.citu.ojt.leave.domain.LeaveRequest;
+import com.citu.ojt.leave.domain.LeaveStatus;
+import com.citu.ojt.leave.repository.LeaveRequestRepository;
+import com.citu.ojt.placement.domain.Placement;
+import com.citu.ojt.placement.repository.PlacementRepository;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.term.domain.TermHoliday;
+import com.citu.ojt.term.repository.TermHolidayRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +37,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -43,6 +51,9 @@ public class AttendanceService {
     private final ApplicationRepository applicationRepository;
     private final AttendanceRepository attendanceRepository;
     private final StudentProfileRepository studentProfileRepository;
+    private final PlacementRepository placementRepository;
+    private final TermHolidayRepository holidayRepository;
+    private final LeaveRequestRepository leaveRepository;
     private final AttendanceProperties properties;
     private final AuditService auditService;
     private final Clock clock;
@@ -51,6 +62,9 @@ public class AttendanceService {
             ApplicationRepository applicationRepository,
             AttendanceRepository attendanceRepository,
             StudentProfileRepository studentProfileRepository,
+            PlacementRepository placementRepository,
+            TermHolidayRepository holidayRepository,
+            LeaveRequestRepository leaveRepository,
             AttendanceProperties properties,
             AuditService auditService,
             Clock clock
@@ -58,6 +72,9 @@ public class AttendanceService {
         this.applicationRepository = applicationRepository;
         this.attendanceRepository = attendanceRepository;
         this.studentProfileRepository = studentProfileRepository;
+        this.placementRepository = placementRepository;
+        this.holidayRepository = holidayRepository;
+        this.leaveRepository = leaveRepository;
         this.properties = properties;
         this.auditService = auditService;
         this.clock = clock;
@@ -204,6 +221,8 @@ public class AttendanceService {
         Internship internship = application.getInternship();
         StudentProfile student = application.getStudent();
         LocalDate today = today();
+        Map<LocalDate, String> holidays = holidayDates(application, from, to);
+        Map<LocalDate, String> leaves = leaveDates(application, from, to);
 
         Map<String, AttendanceDayView> days = new java.util.LinkedHashMap<>();
         int present = 0;
@@ -215,14 +234,21 @@ public class AttendanceService {
             if (isWeekday(cursor)) {
                 AttendanceSession session = sessions.get(cursor);
                 AttendanceDayView view;
-                if (session != null) {
+                if (holidays.containsKey(cursor)) {
+                    view = new AttendanceDayView(cursor, null, null, "HOLIDAY",
+                            null, holidays.get(cursor));
+                } else if (leaves.containsKey(cursor)) {
+                    view = new AttendanceDayView(cursor, null, null, "LEAVE",
+                            null, leaves.get(cursor));
+                } else if (session != null) {
                     view = AttendanceDayView.from(session);
                     if (session.getStatus() == AttendanceStatus.PRESENT) {
                         present++;
                     } else if (session.getStatus() == AttendanceStatus.LATE) {
                         late++;
                     }
-                } else if (cursor.isBefore(internship.getStartDate()) || cursor.isAfter(today)) {
+                } else if (cursor.isBefore(internship.getStartDate())
+                        || !cursor.isBefore(today)) {
                     view = new AttendanceDayView(cursor, null, null, "NOT_STARTED", null, null);
                 } else {
                     view = new AttendanceDayView(cursor, null, null, "ABSENT", null, null);
@@ -261,31 +287,65 @@ public class AttendanceService {
                 .findByApplication_IdOrderByWorkDateAsc(application.getId());
 
         LocalDate today = today();
-        int expectedDays = weekdaysBetween(internship.getStartDate(), today);
-        int presentDays = (int) sessions.stream().filter(s -> s.getStatus() == AttendanceStatus.PRESENT).count();
-        int lateDays = (int) sessions.stream().filter(s -> s.getStatus() == AttendanceStatus.LATE).count();
-        int absentDays = Math.max(0, expectedDays - presentDays - lateDays);
+        Map<LocalDate, String> holidays = holidayDates(application, internship.getStartDate(), today);
+        Map<LocalDate, String> leaves = leaveDates(application, internship.getStartDate(), today);
+        Map<LocalDate, AttendanceSession> sessionsByDate = sessions.stream()
+                .collect(Collectors.toMap(AttendanceSession::getWorkDate, session -> session,
+                        (left, right) -> right));
 
+        int expectedDays = 0;
+        int presentDays = 0;
+        int lateDays = 0;
+        int absentDays = 0;
+        int leaveDays = 0;
+
+        LocalDate cursor = internship.getStartDate();
+        while (!cursor.isAfter(today)) {
+            if (isWeekday(cursor) && !holidays.containsKey(cursor)) {
+                expectedDays++;
+                AttendanceSession session = sessionsByDate.get(cursor);
+                if (leaves.containsKey(cursor)) {
+                    leaveDays++;
+                } else if (session != null && session.getStatus() == AttendanceStatus.PRESENT) {
+                    presentDays++;
+                } else if (session != null && session.getStatus() == AttendanceStatus.LATE) {
+                    lateDays++;
+                } else if (cursor.isBefore(today)) {
+                    absentDays++;
+                }
+            }
+            cursor = cursor.plusDays(1);
+        }
+
+        int countedDays = Math.max(0, expectedDays - leaveDays);
         double completedHours = hours(sessions);
         double requiredHours = requiredHours(internship);
-        double attendanceRate = expectedDays == 0
+        double attendanceRate = countedDays == 0
                 ? 0
-                : round1((presentDays + lateDays) * 100.0 / expectedDays);
+                : round1((presentDays + lateDays) * 100.0 / countedDays);
         double progress = requiredHours <= 0 ? 0 : Math.min(100, round1(completedHours / requiredHours * 100));
 
-        AttendanceSession todaySession = attendanceRepository
-                .findByApplication_IdAndWorkDate(application.getId(), today)
-                .orElse(null);
-
+        AttendanceSession todaySession = sessionsByDate.get(today);
+        boolean todayHoliday = holidays.containsKey(today);
+        boolean todayLeave = leaves.containsKey(today);
         boolean canTimeIn = !today.isBefore(internship.getStartDate())
+                && !todayHoliday
+                && !todayLeave
                 && (todaySession == null || todaySession.getTimeIn() == null);
         boolean canTimeOut = todaySession != null
                 && todaySession.getTimeIn() != null
                 && todaySession.getTimeOut() == null;
 
-        AttendanceDayView todayView = todaySession == null
-                ? new AttendanceDayView(today, null, null, "ABSENT", null, null)
-                : AttendanceDayView.from(todaySession);
+        AttendanceDayView todayView;
+        if (todayHoliday) {
+            todayView = new AttendanceDayView(today, null, null, "HOLIDAY", null, holidays.get(today));
+        } else if (todayLeave) {
+            todayView = new AttendanceDayView(today, null, null, "LEAVE", null, leaves.get(today));
+        } else if (todaySession == null) {
+            todayView = new AttendanceDayView(today, null, null, "NOT_STARTED", null, null);
+        } else {
+            todayView = AttendanceDayView.from(todaySession);
+        }
 
         return new StudentAttendanceSummary(
                 application.getId(),
@@ -298,6 +358,7 @@ public class AttendanceService {
                 presentDays,
                 lateDays,
                 absentDays,
+                leaveDays,
                 attendanceRate,
                 progress,
                 todayView.status(),
@@ -306,6 +367,41 @@ public class AttendanceService {
                 canTimeIn,
                 canTimeOut
         );
+    }
+
+    private Map<LocalDate, String> holidayDates(Application application, LocalDate from, LocalDate to) {
+        Long termId = termIdFor(application);
+        Map<LocalDate, String> holidays = new HashMap<>();
+        if (termId == null) {
+            return holidays;
+        }
+        for (TermHoliday holiday : holidayRepository
+                .findByTerm_IdAndHolidayDateBetween(termId, from, to)) {
+            holidays.put(holiday.getHolidayDate(), holiday.getName());
+        }
+        return holidays;
+    }
+
+    private Map<LocalDate, String> leaveDates(Application application, LocalDate from, LocalDate to) {
+        Map<LocalDate, String> leaves = new HashMap<>();
+        for (LeaveRequest leave : leaveRepository
+                .findByApplication_IdAndStatus(application.getId(), LeaveStatus.APPROVED)) {
+            LocalDate cursor = leave.getStartDate().isBefore(from) ? from : leave.getStartDate();
+            LocalDate last = leave.getEndDate().isAfter(to) ? to : leave.getEndDate();
+            while (!cursor.isAfter(last)) {
+                leaves.put(cursor, leave.getLeaveType().name());
+                cursor = cursor.plusDays(1);
+            }
+        }
+        return leaves;
+    }
+
+    private Long termIdFor(Application application) {
+        Placement placement = placementRepository.findByApplication_Id(application.getId()).orElse(null);
+        if (placement == null || placement.getEnrollment() == null) {
+            return null;
+        }
+        return placement.getEnrollment().getTerm().getId();
     }
 
     private List<AttendanceDayView> recent(Long applicationId) {
@@ -360,21 +456,6 @@ public class AttendanceService {
                     "Attendance ranges are limited to 31 days.");
         }
         return new LocalDate[]{start, end};
-    }
-
-    private int weekdaysBetween(LocalDate start, LocalDate end) {
-        if (start.isAfter(end)) {
-            return 0;
-        }
-        int days = 0;
-        LocalDate cursor = start;
-        while (!cursor.isAfter(end)) {
-            if (isWeekday(cursor)) {
-                days++;
-            }
-            cursor = cursor.plusDays(1);
-        }
-        return days;
     }
 
     private boolean isWeekday(LocalDate date) {

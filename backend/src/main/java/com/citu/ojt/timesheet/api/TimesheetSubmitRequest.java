@@ -1,0 +1,8 @@
+package com.citu.ojt.timesheet.api;
+
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDate;
+
+public record TimesheetSubmitRequest(@NotNull LocalDate weekStart) {
+}

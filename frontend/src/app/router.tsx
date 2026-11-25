@@ -73,6 +73,21 @@ const CompanyPlacementsPage = lazy(() =>
     default: module.CompanyPlacementsPage,
   })),
 )
+const CompanyLeaveRequestsPage = lazy(() =>
+  import('@/features/company/pages/CompanyLeaveRequestsPage').then((module) => ({
+    default: module.CompanyLeaveRequestsPage,
+  })),
+)
+const CompanyTimesheetsPage = lazy(() =>
+  import('@/features/company/pages/CompanyTimesheetsPage').then((module) => ({
+    default: module.CompanyTimesheetsPage,
+  })),
+)
+const CompanyJournalsPage = lazy(() =>
+  import('@/features/company/pages/CompanyJournalsPage').then((module) => ({
+    default: module.CompanyJournalsPage,
+  })),
+)
 const VerifyCertificatePage = lazy(() =>
   import('@/features/certificates/pages/VerifyCertificatePage').then((module) => ({
     default: module.VerifyCertificatePage,
@@ -323,6 +338,30 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allow="COMPANY">
                 <CompanyPlacementsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/company/leave-requests',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <CompanyLeaveRequestsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/company/timesheets',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <CompanyTimesheetsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/company/journals',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <CompanyJournalsPage />
               </RoleRoute>
             ),
           },

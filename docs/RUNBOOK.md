@@ -58,7 +58,7 @@ Copy the link into the browser to complete the flow. Links expire after 30 minut
 
 - Flyway owns the schema (`backend/src/main/resources/db/migration`).
 - `spring.jpa.hibernate.ddl-auto=validate`; never switch to `update` in a deployed environment.
-- Migrations: V1 baseline, V2 document types, V3 student verification/invites, V4 internships, V5 messaging/announcements sizes, V6 account lifecycle, V7 terms/placements.
+- Migrations: V1 baseline, V2 document types, V3 student verification/invites, V4 internships, V5 messaging/announcements sizes, V6 account lifecycle, V7 terms/placements, V8 attendance supervision.
 - Backup: `mysqldump --single-transaction ojt_v2 > ojt_v2.sql`
 - Restore: `mysql ojt_v2 < ojt_v2.sql`
 
@@ -78,7 +78,7 @@ cd ../frontend
 npm run test:e2e      # requires backend + MySQL + Playwright Chromium
 ```
 
-`AuthFlowIntegrationTest` is skipped when Docker is unavailable (`@Testcontainers(disabledWithoutDocker = true)`). The Playwright suite covers authentication, role guards, profile editing, session revocation, company/coordinator profiles, coordinator directories, the audit log, academic terms, supervisors, placements, forgot password, and public certificate verification.
+`AuthFlowIntegrationTest` is skipped when Docker is unavailable (`@Testcontainers(disabledWithoutDocker = true)`). The Playwright suite covers authentication, role guards, profile editing, session revocation, company/coordinator profiles, coordinator directories, the audit log, academic terms, supervisors, placements, student leave/timesheets/journals/DTR, company review pages, forgot password, and public certificate verification.
 
 ## Full Docker stack
 
@@ -111,6 +111,9 @@ Note: the Compose stack runs the `dev` Spring profile for seeded demo access. Us
 | Student has no email | Sign in and add one from Profile; students without an email cannot self-service a reset. |
 | Acceptance returns `COMPANY_MOA_EXPIRED` | A coordinator must update the company MOA validity from the company record. |
 | Supervisor list is empty | The company adds supervisors from `/company/supervisors` before assigning placements. |
+| Timesheet approval fails with a locked-week error | Approved weeks cannot be corrected; reject/reopen is not supported yet. |
+| DTR generation fails | Confirm the student has an accepted placement and the date range is under 370 days. |
+| Leave is still counted absent | Leave must be approved by the company or coordinator before it affects calculations. |
 | CORS error | The frontend origin must be in `APP_CORS_ALLOWED_ORIGINS`. |
 | E2E cannot connect | Start the backend and MySQL; `npm run test:e2e` starts Vite automatically. |
 

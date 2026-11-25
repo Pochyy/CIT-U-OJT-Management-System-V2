@@ -283,7 +283,7 @@ class DashboardServiceTest {
     private StudentAttendanceSummary progress() {
         return new StudentAttendanceSummary(
                 1L, "Developer Intern", "Acme", LocalDate.now(), 100, 10,
-                10, 2, 0, 8, 20, 10, "PRESENT", null, null, true, false
+                10, 2, 0, 8, 0, 20, 10, "PRESENT", null, null, true, false
         );
     }
 }

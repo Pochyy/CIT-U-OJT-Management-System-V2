@@ -3,6 +3,11 @@ import { CalendarDays, CheckCircle2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { activateTerm, createTerm, getTerms, type AcademicTermInput } from '@/features/terms/api'
+import {
+  createHoliday,
+  deleteHoliday,
+  getHolidays,
+} from '@/features/attendance/supervision-api'
 import { PortalShell } from '@/features/dashboard/PortalShell'
 import { formatDate } from '@/shared/lib/format'
 import { Alert } from '@/shared/ui/Alert'
@@ -32,8 +37,20 @@ export function CoordinatorTermsPage() {
   })
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [holidayDate, setHolidayDate] = useState('')
+  const [holidayName, setHolidayName] = useState('')
+  const [holidayMessage, setHolidayMessage] = useState<string | null>(null)
+  const [holidayError, setHolidayError] = useState<string | null>(null)
 
   const termsQuery = useQuery({ queryKey: ['terms'], queryFn: getTerms })
+  const terms = termsQuery.data ?? []
+  const activeTerm = terms.find((term) => term.active) ?? null
+
+  const holidaysQuery = useQuery({
+    queryKey: ['terms', activeTerm?.id, 'holidays'],
+    queryFn: () => getHolidays(activeTerm!.id),
+    enabled: Boolean(activeTerm),
+  })
 
   const createMutation = useMutation({
     mutationFn: () => createTerm(form),
@@ -61,7 +78,33 @@ export function CoordinatorTermsPage() {
     },
   })
 
-  const terms = termsQuery.data ?? []
+  const holidayMutation = useMutation({
+    mutationFn: () => createHoliday(activeTerm!.id, holidayDate, holidayName),
+    onSuccess: async () => {
+      setHolidayMessage('Holiday added.')
+      setHolidayError(null)
+      setHolidayDate('')
+      setHolidayName('')
+      await queryClient.invalidateQueries({ queryKey: ['terms', activeTerm?.id, 'holidays'] })
+    },
+    onError: (caught: Error) => {
+      setHolidayMessage(null)
+      setHolidayError(caught.message)
+    },
+  })
+
+  const deleteHolidayMutation = useMutation({
+    mutationFn: (holidayId: number) => deleteHoliday(activeTerm!.id, holidayId),
+    onSuccess: async () => {
+      setHolidayMessage('Holiday removed.')
+      setHolidayError(null)
+      await queryClient.invalidateQueries({ queryKey: ['terms', activeTerm?.id, 'holidays'] })
+    },
+    onError: (caught: Error) => {
+      setHolidayMessage(null)
+      setHolidayError(caught.message)
+    },
+  })
 
   return (
     <PortalShell
@@ -120,7 +163,8 @@ export function CoordinatorTermsPage() {
           ))}
         </div>
 
-        <Card>
+        <div className="space-y-5">
+          <Card>
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Plus className="size-5 text-brand-700" aria-hidden="true" />
             Create term
@@ -198,7 +242,82 @@ export function CoordinatorTermsPage() {
               {createMutation.isPending ? 'Creating…' : 'Create academic term'}
             </Button>
           </form>
-        </Card>
+          </Card>
+
+          <Card>
+            <h2 className="text-lg font-bold text-slate-900">Term holidays</h2>
+            {activeTerm ? (
+              <>
+                <p className="mt-1 text-sm text-slate-500">
+                  Holidays for {activeTerm.name}. They are excluded from absence calculations.
+                </p>
+                {holidayMessage ? <Alert tone="success" className="mt-3">{holidayMessage}</Alert> : null}
+                {holidayError ? <Alert tone="error" className="mt-3">{holidayError}</Alert> : null}
+                <form
+                  className="mt-4 grid gap-3 sm:grid-cols-[150px_1fr_auto]"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    holidayMutation.mutate()
+                  }}
+                >
+                  <Input
+                    label="Date"
+                    type="date"
+                    value={holidayDate}
+                    onChange={(event) => setHolidayDate(event.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Name"
+                    placeholder="Founding anniversary"
+                    value={holidayName}
+                    onChange={(event) => setHolidayName(event.target.value)}
+                    required
+                  />
+                  <div className="flex items-end">
+                    <Button type="submit" disabled={holidayMutation.isPending}>
+                      Add
+                    </Button>
+                  </div>
+                </form>
+                <div className="mt-4 space-y-2">
+                  {holidaysQuery.isPending ? (
+                    <div className="flex items-center gap-2 text-sm text-slate-500">
+                      <Spinner />
+                      Loading holidays…
+                    </div>
+                  ) : null}
+                  {holidaysQuery.data?.length === 0 ? (
+                    <p className="text-sm text-slate-500">No holidays configured for this term.</p>
+                  ) : null}
+                  {holidaysQuery.data?.map((holiday) => (
+                    <div
+                      key={holiday.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">{holiday.name}</p>
+                        <p className="text-xs text-slate-500">{formatDate(holiday.date)}</p>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        className="px-2.5 py-1.5 text-xs"
+                        onClick={() => deleteHolidayMutation.mutate(holiday.id)}
+                        disabled={deleteHolidayMutation.isPending}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">
+                Activate a term to configure holidays.
+              </p>
+            )}
+          </Card>
+        </div>
       </div>
     </PortalShell>
   )

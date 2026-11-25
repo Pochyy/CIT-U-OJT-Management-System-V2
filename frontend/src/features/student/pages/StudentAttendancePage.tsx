@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarCheck, Clock, LogIn, LogOut } from 'lucide-react'
+import { CalendarCheck, Clock, Download, LogIn, LogOut } from 'lucide-react'
 import { useState } from 'react'
 
-import { getStudentAttendance, timeIn, timeOut } from '@/features/attendance/api'
+import { downloadStudentDtr, getStudentAttendance, timeIn, timeOut } from '@/features/attendance/api'
 import { AttendanceStatusBadge } from '@/features/attendance/components/AttendanceStatusBadge'
+import { StudentSupervisionSections } from '@/features/attendance/components/StudentSupervisionSections'
 import { PortalShell } from '@/features/dashboard/PortalShell'
 import { formatDate } from '@/shared/lib/format'
 import { Alert } from '@/shared/ui/Alert'
@@ -15,6 +16,7 @@ import { Spinner } from '@/shared/ui/Spinner'
 export function StudentAttendancePage() {
   const queryClient = useQueryClient()
   const [actionError, setActionError] = useState<string | null>(null)
+  const [dtrDownloading, setDtrDownloading] = useState(false)
 
   const attendanceQuery = useQuery({
     queryKey: ['attendance', 'student'],
@@ -154,13 +156,33 @@ export function StudentAttendancePage() {
                     Today&apos;s attendance is complete.
                   </span>
                 ) : null}
+                <Button
+                  variant="secondary"
+                  className="ml-auto"
+                  onClick={async () => {
+                    setActionError(null)
+                    setDtrDownloading(true)
+                    try {
+                      await downloadStudentDtr()
+                    } catch (error) {
+                      setActionError(error instanceof Error ? error.message : 'Unable to download DTR.')
+                    } finally {
+                      setDtrDownloading(false)
+                    }
+                  }}
+                  disabled={dtrDownloading}
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  {dtrDownloading ? 'Downloading…' : 'Download DTR'}
+                </Button>
               </div>
             </Card>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
               <Stat label="Expected days" value={summary.expectedDays} />
               <Stat label="Present" value={summary.presentDays} />
               <Stat label="Late" value={summary.lateDays} />
+              <Stat label="Leave" value={summary.leaveDays} />
               <Stat label="Absent" value={summary.absentDays} />
               <Stat label="Attendance rate" value={`${summary.attendanceRate}%`} />
             </div>
@@ -206,6 +228,8 @@ export function StudentAttendancePage() {
                 </div>
               )}
             </Card>
+
+            <StudentSupervisionSections />
           </>
         ) : null}
       </div>

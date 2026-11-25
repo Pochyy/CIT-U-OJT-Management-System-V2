@@ -8,6 +8,7 @@ const TONES: Record<AttendanceStatus, 'success' | 'warning' | 'danger' | 'neutra
   LEAVE: 'neutral',
   HALF_DAY: 'warning',
   NOT_STARTED: 'neutral',
+  HOLIDAY: 'neutral',
 }
 
 export function AttendanceStatusBadge({ status }: { status: AttendanceStatus }) {

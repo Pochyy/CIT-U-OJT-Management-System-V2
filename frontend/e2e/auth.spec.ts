@@ -141,6 +141,42 @@ test('coordinator opens academic terms', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Academic terms' })).toBeVisible()
   await expect(page.getByText('OJT 2026-2027').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Create academic term' })).toBeVisible()
+  await expect(page.getByText('Term holidays')).toBeVisible()
+})
+
+test('student attendance exposes leave, timesheets, journals, and DTR', async ({ page }) => {
+  await signIn(page, '2026-0001', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/student$/)
+
+  await page
+    .getByRole('navigation', { name: 'Portal navigation' })
+    .getByRole('link', { name: 'Attendance', exact: true })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Attendance' })).toBeVisible()
+  const noPlacement = page.getByText('No active internship')
+  if (await noPlacement.isVisible().catch(() => false)) {
+    await expect(noPlacement).toBeVisible()
+  } else {
+    await expect(page.getByRole('heading', { name: 'Leave requests' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Weekly timesheets' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Weekly journals' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download DTR' })).toBeVisible()
+  }
+})
+
+test('company opens leave, timesheet, and journal review pages', async ({ page }) => {
+  await signIn(page, 'company@example.com', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/company$/)
+
+  const navigation = page.getByRole('navigation', { name: 'Portal navigation' })
+  await navigation.getByRole('link', { name: 'Leave requests', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Leave requests' })).toBeVisible()
+
+  await navigation.getByRole('link', { name: 'Timesheets', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Timesheets' })).toBeVisible()
+
+  await navigation.getByRole('link', { name: 'Journals', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Weekly journals' })).toBeVisible()
 })
 
 test('company opens supervisors and OJT placements', async ({ page }) => {

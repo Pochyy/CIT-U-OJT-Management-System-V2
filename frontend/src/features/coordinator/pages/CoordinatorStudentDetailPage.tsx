@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ClipboardCheck, FileText, TrendingUp } from 'lucide-react'
+import { ArrowLeft, ClipboardCheck, Download, FileText, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { ApplicationStatusBadge } from '@/features/applications/components/StatusBadges'
 import type { ApplicationStatus } from '@/features/applications/types'
+import { downloadCoordinatorDtr } from '@/features/attendance/api'
 import {
   getCoordinatorStudent,
   updateCoordinatorStudentStatus,
@@ -147,6 +148,23 @@ export function CoordinatorStudentDetailPage() {
                 <div className="flex flex-wrap gap-2">
                   <AccountStatusBadge status={data.student.userStatus} />
                   <VerificationBadge status={data.student.verificationStatus} />
+                  <Button
+                    variant="secondary"
+                    className="px-2.5 py-1.5 text-xs"
+                    onClick={async () => {
+                      setActionError(null)
+                      try {
+                        await downloadCoordinatorDtr(studentId)
+                      } catch (error) {
+                        setActionError(
+                          error instanceof Error ? error.message : 'Unable to download DTR.',
+                        )
+                      }
+                    }}
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    DTR
+                  </Button>
                 </div>
               </div>
 
