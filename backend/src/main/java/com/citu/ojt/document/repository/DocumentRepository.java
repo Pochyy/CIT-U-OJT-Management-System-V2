@@ -22,4 +22,6 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
 
     long countByOwnerTypeAndOwnerIdAndStatusIn(
             DocumentOwnerType ownerType, Long ownerId, List<DocumentStatus> statuses);
+
+    long countByStatus(DocumentStatus status);
 }

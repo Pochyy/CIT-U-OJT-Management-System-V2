@@ -27,6 +27,7 @@ npm run dev
 - API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger-ui.html` (dev only)
 - Health: `http://localhost:8080/actuator/health`
+- Public certificate verification: `http://localhost:5174/verify-certificate`
 
 Port 5174 is used because 5173 is often occupied by another local app. Change `frontend/vite.config.ts` and CORS env together if you move it.
 
@@ -77,7 +78,7 @@ cd ../frontend
 npm run test:e2e      # requires backend + MySQL + Playwright Chromium
 ```
 
-`AuthFlowIntegrationTest` is skipped when Docker is unavailable (`@Testcontainers(disabledWithoutDocker = true)`). The Playwright suite covers authentication, role guards, profile editing, session revocation, company/coordinator profiles, and the forgot-password screen.
+`AuthFlowIntegrationTest` is skipped when Docker is unavailable (`@Testcontainers(disabledWithoutDocker = true)`). The Playwright suite covers authentication, role guards, profile editing, session revocation, company/coordinator profiles, coordinator directories, the audit log, forgot password, and public certificate verification.
 
 ## Full Docker stack
 
@@ -119,5 +120,6 @@ Note: the Compose stack runs the `dev` Spring profile for seeded demo access. Us
 - Set `APP_STORAGE_PROVIDER=s3` and private bucket settings.
 - Enable email only after configuring `SPRING_MAIL_*`; reset and verification links use `APP_FRONTEND_URL`.
 - Email verification is currently a prompt, not a login gate. Enforce it only after every production account has a deliverable email address.
+- `/verify-certificate` and `/api/v1/certificates/verify/**` are intentionally public; keep the rest of the coordinator console authenticated.
 - Terminate TLS at the proxy; cookies are `Secure` in prod.
 - Keep `/actuator/health` available to the load balancer; do not expose other actuator endpoints publicly.

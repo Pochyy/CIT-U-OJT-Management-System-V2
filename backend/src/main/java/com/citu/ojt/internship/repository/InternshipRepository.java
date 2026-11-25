@@ -24,6 +24,10 @@ public interface InternshipRepository extends JpaRepository<Internship, Long> {
     @EntityGraph(attributePaths = "company")
     List<Internship> findByCompany_IdOrderByCreatedAtDesc(Long companyId);
 
+    long countByStatus(InternshipStatus status);
+
+    long countByCompany_IdAndStatus(Long companyId, InternshipStatus status);
+
     @EntityGraph(attributePaths = "company")
     @Query("""
             select i from Internship i

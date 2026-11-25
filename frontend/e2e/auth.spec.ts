@@ -76,3 +76,56 @@ test('coordinator profile renders the coordinator fields', async ({ page }) => {
   await expect(page.getByLabel('Employee number')).toHaveValue('COORD-0001')
   await expect(page.getByLabel('Campus')).toHaveValue('CIT-U Main Campus')
 })
+
+test('coordinator opens a student record from the directory', async ({ page }) => {
+  await signIn(page, 'coordinator@citu.edu', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/coordinator$/)
+
+  await page
+    .getByRole('navigation', { name: 'Portal navigation' })
+    .getByRole('link', { name: 'Students', exact: true })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Students' })).toBeVisible()
+
+  await page.getByLabel('Search').fill('2026-0001')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('link', { name: 'View' }).first().click()
+
+  await expect(page.getByRole('heading', { name: 'Student record' })).toBeVisible()
+  await expect(page.getByText('Placement progress')).toBeVisible()
+  await expect(page.getByText('Documents').first()).toBeVisible()
+})
+
+test('coordinator opens a company record from the directory', async ({ page }) => {
+  await signIn(page, 'coordinator@citu.edu', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/coordinator$/)
+
+  await page
+    .getByRole('navigation', { name: 'Portal navigation' })
+    .getByRole('link', { name: 'Companies', exact: true })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Companies' })).toBeVisible()
+  await page.getByRole('link', { name: 'View' }).first().click()
+
+  await expect(page.getByRole('heading', { name: 'Company record' })).toBeVisible()
+  await expect(page.getByText('Demo Partner Company').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Postings' })).toBeVisible()
+})
+
+test('coordinator opens the audit log', async ({ page }) => {
+  await signIn(page, 'coordinator@citu.edu', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/coordinator$/)
+
+  await page
+    .getByRole('navigation', { name: 'Portal navigation' })
+    .getByRole('link', { name: 'Audit log', exact: true })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Filter' })).toBeVisible()
+})
+
+test('public certificate verification rejects an unknown code', async ({ page }) => {
+  await page.goto('/verify-certificate?code=UNKNOWN-CODE')
+  await expect(page.getByRole('heading', { name: 'Verify a certificate' })).toBeVisible()
+  await expect(page.getByText('Not verified')).toBeVisible()
+})

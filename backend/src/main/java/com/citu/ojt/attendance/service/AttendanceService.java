@@ -69,6 +69,15 @@ public class AttendanceService {
         return new StudentAttendanceResponse(summary(application), recent(application.getId()));
     }
 
+    @Transactional(readOnly = true)
+    public StudentAttendanceSummary progressForStudent(Long studentProfileId) {
+        return applicationRepository
+                .findFirstByStudent_IdAndStatusOrderByDecidedAtDesc(
+                        studentProfileId, ApplicationStatus.ACCEPTED)
+                .map(this::summary)
+                .orElse(null);
+    }
+
     @Transactional
     public AttendanceDayView clockIn(Long studentUserId) {
         Application application = lockAcceptedApplication(studentUserId);

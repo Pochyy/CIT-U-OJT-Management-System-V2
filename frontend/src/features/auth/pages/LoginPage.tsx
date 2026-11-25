@@ -150,6 +150,16 @@ export function LoginPage() {
                 Resend a link
               </Link>
             </p>
+
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Verifying a certificate?{' '}
+              <Link
+                to="/verify-certificate"
+                className="font-semibold text-brand-800 hover:text-brand-600"
+              >
+                Check a code
+              </Link>
+            </p>
           </Card>
         </div>
       </main>

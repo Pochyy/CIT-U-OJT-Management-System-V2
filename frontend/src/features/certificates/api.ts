@@ -1,6 +1,17 @@
 import type { Certificate, EligibleIntern } from '@/features/certificates/types'
 import { apiDownload, apiFetch, saveBlob } from '@/shared/lib/http'
 
+export interface CertificateVerification {
+  serial: string
+  studentName: string
+  studentNumber: string
+  companyName: string
+  positionTitle: string
+  completedHours: number
+  issuedAt: string
+  valid: boolean
+}
+
 export function getCompanyCertificates(): Promise<Certificate[]> {
   return apiFetch<Certificate[]>('/company/certificates')
 }
@@ -23,4 +34,11 @@ export function getStudentCertificates(): Promise<Certificate[]> {
 export async function downloadCertificate(downloadUrl: string): Promise<void> {
   const { blob, filename } = await apiDownload(downloadUrl)
   saveBlob(blob, filename)
+}
+
+export function verifyCertificate(code: string): Promise<CertificateVerification> {
+  return apiFetch<CertificateVerification>(
+    `/certificates/verify/${encodeURIComponent(code.trim())}`,
+    { auth: false },
+  )
 }

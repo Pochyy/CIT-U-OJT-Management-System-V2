@@ -43,4 +43,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     boolean existsByStudent_IdAndStatus(Long studentId, ApplicationStatus status);
 
     long countByInternship_Id(Long internshipId);
+
+    long countByStatus(ApplicationStatus status);
+
+    long countByInternship_Company_IdAndStatus(Long companyId, ApplicationStatus status);
 }

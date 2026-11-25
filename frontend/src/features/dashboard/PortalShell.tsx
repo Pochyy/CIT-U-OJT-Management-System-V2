@@ -1,4 +1,5 @@
 import {
+  Activity,
   Award,
   BarChart3,
   Bell,
@@ -64,11 +65,13 @@ const NAVIGATION: Record<Role, NavItem[]> = {
     { label: 'Dashboard', icon: LayoutDashboard, to: '/coordinator' },
     { label: 'Profile', icon: UserRound, to: '/coordinator/profile' },
     { label: 'Verification queue', icon: ShieldCheck, to: '/coordinator/verification' },
-    { label: 'Students', icon: Users },
-    { label: 'Companies', icon: Building2 },
+    { label: 'Students', icon: Users, to: '/coordinator/students' },
+    { label: 'Companies', icon: Building2, to: '/coordinator/companies' },
     { label: 'Progress monitoring', icon: BarChart3, to: '/coordinator/progress' },
+    { label: 'Audit log', icon: Activity, to: '/coordinator/audit' },
     { label: 'Announcements', icon: Megaphone, to: '/coordinator/announcements' },
     { label: 'Messages', icon: MessagesSquare, to: '/coordinator/messages' },
+    { label: 'Notifications', icon: Bell, to: '/coordinator/notifications' },
     { label: 'Security', icon: ShieldCheck, to: '/settings' },
   ],
   ADMIN: [

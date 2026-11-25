@@ -33,6 +33,36 @@ const SecurityPage = lazy(() =>
     default: module.SecurityPage,
   })),
 )
+const CoordinatorStudentsPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorStudentsPage').then((module) => ({
+    default: module.CoordinatorStudentsPage,
+  })),
+)
+const CoordinatorStudentDetailPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorStudentDetailPage').then((module) => ({
+    default: module.CoordinatorStudentDetailPage,
+  })),
+)
+const CoordinatorCompaniesPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorCompaniesPage').then((module) => ({
+    default: module.CoordinatorCompaniesPage,
+  })),
+)
+const CoordinatorCompanyDetailPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorCompanyDetailPage').then((module) => ({
+    default: module.CoordinatorCompanyDetailPage,
+  })),
+)
+const CoordinatorAuditPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorAuditPage').then((module) => ({
+    default: module.CoordinatorAuditPage,
+  })),
+)
+const VerifyCertificatePage = lazy(() =>
+  import('@/features/certificates/pages/VerifyCertificatePage').then((module) => ({
+    default: module.VerifyCertificatePage,
+  })),
+)
 const AnnouncementsPage = lazy(() =>
   import('@/features/announcements/pages/AnnouncementsPage').then((module) => ({
     default: module.AnnouncementsPage,
@@ -158,6 +188,10 @@ export const router = createBrowserRouter([
   {
     path: '/verify-email',
     element: <VerifyEmailPage />,
+  },
+  {
+    path: '/verify-certificate',
+    element: <VerifyCertificatePage />,
   },
   {
     element: <ProtectedRoute />,
@@ -334,6 +368,46 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/coordinator/students',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorStudentsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/students/:id',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorStudentDetailPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/companies',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorCompaniesPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/companies/:id',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorCompanyDetailPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/audit',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorAuditPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/coordinator/verification',
             element: (
               <RoleRoute allow="COORDINATOR">
@@ -362,6 +436,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allow="COORDINATOR">
                 <AnnouncementsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/notifications',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <NotificationsPage />
               </RoleRoute>
             ),
           },

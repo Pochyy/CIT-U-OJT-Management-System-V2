@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_7_NOTES.md`](./docs/PHASE_7_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_8_NOTES.md`](./docs/PHASE_8_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
 ## Stack
 
@@ -83,7 +83,7 @@ cd ../frontend
 npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 ```
 
-## Current scope (Phases 1–7)
+## Current scope (Phases 1–8)
 
 - Monorepo scaffold, Tailwind design tokens, lazy-loaded routing shell.
 - JWT access token + rotating refresh cookie, `@PreAuthorize` RBAC, ownership-ready principal.
@@ -100,6 +100,7 @@ npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 - Role-scoped messaging, announcement authoring/feeds, server-generated certificates with public verification, and optional email delivery.
 - Login rate limiting, refresh-token cleanup, production config guards, Docker packaging, Testcontainers integration test, Playwright E2E, and a small initial bundle.
 - Account lifecycle: email verification, password reset/change, role-aware profiles/settings, session listing and revocation.
+- Coordinator console: searchable student/company directories, records, suspend/reactivate, verification overrides, live dashboards, audit viewer, and public certificate verification.
 - Dev-only seed accounts, CI pipeline.
 
 ## CI
@@ -117,7 +118,10 @@ GitHub Actions runs three jobs on `v2`: frontend lint/typecheck/Vitest/build, ba
 - Passwords require at least 10 characters with upper/lowercase, a number, and a symbol.
 - Email verification links and password-reset links are single-use and expire after 24 hours / 30 minutes respectively.
 - Changing or resetting a password revokes every refresh-token family for the account.
+- Suspending or deactivating an account revokes every refresh-token family immediately.
+- Coordinator status and verification actions are audited with before/after values and a reason.
 - Document and certificate access are owner-checked; coordinators can review all submissions.
+- Public certificate verification exposes only registry data, never files or account details.
 - No production credentials are committed; `.env` is ignored and the prod profile fails fast without DB, JWT, CORS, and frontend URL env vars.
 - The dev seeder is disabled outside the `dev` profile.
 - Email delivery is optional and disabled by default. In the dev profile, disabled mail logs the verification/reset link to the API log.
