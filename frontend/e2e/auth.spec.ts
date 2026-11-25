@@ -92,7 +92,7 @@ test('coordinator opens a student record from the directory', async ({ page }) =
   await page.getByRole('link', { name: 'View' }).first().click()
 
   await expect(page.getByRole('heading', { name: 'Student record' })).toBeVisible()
-  await expect(page.getByText('Placement progress')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Placement progress' })).toBeVisible()
   await expect(page.getByText('Documents').first()).toBeVisible()
 })
 
