@@ -7,10 +7,12 @@ import { CompanyDashboard } from '@/features/company/pages/CompanyDashboard'
 import { CompanyPostingsPage } from '@/features/company/pages/CompanyPostingsPage'
 import { CompanyVerificationPage } from '@/features/company/pages/CompanyVerificationPage'
 import { CoordinatorDashboard } from '@/features/coordinator/pages/CoordinatorDashboard'
+import { CoordinatorProgressPage } from '@/features/coordinator/pages/CoordinatorProgressPage'
 import { CoordinatorVerificationPage } from '@/features/coordinator/pages/CoordinatorVerificationPage'
 import { NotFoundPage } from '@/features/app/pages/NotFoundPage'
 import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage'
 import { StudentApplicationsPage } from '@/features/student/pages/StudentApplicationsPage'
+import { StudentAttendancePage } from '@/features/student/pages/StudentAttendancePage'
 import { StudentDashboard } from '@/features/student/pages/StudentDashboard'
 import { StudentOpportunitiesPage } from '@/features/student/pages/StudentOpportunitiesPage'
 import { StudentRequirementsPage } from '@/features/student/pages/StudentRequirementsPage'
@@ -87,6 +89,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/student/attendance',
+            element: (
+              <RoleRoute allow="STUDENT">
+                <StudentAttendancePage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/company',
             element: (
               <RoleRoute allow="COMPANY">
@@ -139,6 +149,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allow="COORDINATOR">
                 <CoordinatorVerificationPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/progress',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorProgressPage />
               </RoleRoute>
             ),
           },

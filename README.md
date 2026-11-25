@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes and verification evidence: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md), [`docs/PHASE_2_NOTES.md`](./docs/PHASE_2_NOTES.md), and [`docs/PHASE_3_NOTES.md`](./docs/PHASE_3_NOTES.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes and verification evidence: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md), [`docs/PHASE_2_NOTES.md`](./docs/PHASE_2_NOTES.md), [`docs/PHASE_3_NOTES.md`](./docs/PHASE_3_NOTES.md), and [`docs/PHASE_4_NOTES.md`](./docs/PHASE_4_NOTES.md).
 
 ## Stack
 
@@ -70,7 +70,7 @@ cd ../backend
 ./mvnw verify
 ```
 
-## Current scope (Phases 1–3)
+## Current scope (Phases 1–4)
 
 - Monorepo scaffold, Tailwind design tokens, routing shell.
 - JWT access token + rotating refresh cookie, `@PreAuthorize` RBAC, ownership-ready principal.
@@ -83,6 +83,7 @@ cd ../backend
 - Student applications with cover letters, duplicate protection, withdrawal, and state tracking.
 - Company shortlist/accept/reject decisions with row-locked slot capacity and one-accepted-internship rule.
 - In-app notifications for applications, decisions, and withdrawals.
+- Attendance clock-in/out with idempotency, Manila timezone, late status, derived absences, hours ledger, and coordinator CSV export.
 - Dev-only seed accounts, CI pipeline.
 
 ## Storage

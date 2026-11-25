@@ -80,3 +80,6 @@ app:
       region: ${APP_S3_REGION:ap-southeast-1}
       endpoint: ${APP_S3_ENDPOINT:}
       key-prefix: ${APP_S3_KEY_PREFIX:ojt/}
+  attendance:
+    zone: ${APP_ATTENDANCE_ZONE:Asia/Manila}
+    late-cutoff: ${APP_ATTENDANCE_LATE_CUTOFF:09:00}
