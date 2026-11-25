@@ -7,6 +7,7 @@ import { ApplicationStatusBadge } from '@/features/applications/components/Statu
 import type { ApplicationStatus } from '@/features/applications/types'
 import {
   getCoordinatorCompany,
+  updateCoordinatorCompanyMoa,
   updateCoordinatorCompanyStatus,
   updateCoordinatorCompanyVerification,
 } from '@/features/coordinator/api'
@@ -30,6 +31,9 @@ export function CoordinatorCompanyDetailPage() {
   const [status, setStatus] = useState<string | null>(null)
   const [verification, setVerification] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  const [moaReference, setMoaReference] = useState<string | null>(null)
+  const [moaFrom, setMoaFrom] = useState<string | null>(null)
+  const [moaUntil, setMoaUntil] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -76,6 +80,27 @@ export function CoordinatorCompanyDetailPage() {
       setMessage('Company verification status updated.')
       setActionError(null)
       setReason('')
+      await invalidate()
+    },
+    onError: (error: Error) => {
+      setMessage(null)
+      setActionError(error.message)
+    },
+  })
+
+  const moaMutation = useMutation({
+    mutationFn: () =>
+      updateCoordinatorCompanyMoa(companyId, {
+        reference: (moaReference ?? detailQuery.data?.company.moaReference) || undefined,
+        validFrom: (moaFrom ?? detailQuery.data?.company.moaValidFrom) || undefined,
+        validUntil: (moaUntil ?? detailQuery.data?.company.moaValidUntil) || undefined,
+      }),
+    onSuccess: async () => {
+      setMessage('MOA validity updated.')
+      setActionError(null)
+      setMoaReference(null)
+      setMoaFrom(null)
+      setMoaUntil(null)
       await invalidate()
     },
     onError: (error: Error) => {
@@ -228,6 +253,63 @@ export function CoordinatorCompanyDetailPage() {
             </div>
 
             <Card>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">MOA validity</h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Active MOA dates are required before a company can accept a new intern.
+                  </p>
+                </div>
+                <Badge
+                  tone={
+                    !data.company.moaValidUntil
+                      ? 'warning'
+                      : new Date(data.company.moaValidUntil) < new Date()
+                        ? 'danger'
+                        : 'success'
+                  }
+                >
+                  {!data.company.moaValidUntil
+                    ? 'Not set'
+                    : new Date(data.company.moaValidUntil) < new Date()
+                      ? 'Expired'
+                      : 'Valid'}
+                </Badge>
+              </div>
+              <form
+                className="mt-4 grid gap-3 sm:grid-cols-[1fr_170px_170px_auto]"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  moaMutation.mutate()
+                }}
+              >
+                <Input
+                  label="MOA reference"
+                  placeholder="CITU-MOA-2026-001"
+                  value={moaReference ?? data.company.moaReference ?? ''}
+                  onChange={(event) => setMoaReference(event.target.value)}
+                />
+                <Input
+                  label="Valid from"
+                  type="date"
+                  value={moaFrom ?? data.company.moaValidFrom ?? ''}
+                  onChange={(event) => setMoaFrom(event.target.value)}
+                />
+                <Input
+                  label="Valid until"
+                  type="date"
+                  value={moaUntil ?? data.company.moaValidUntil ?? ''}
+                  onChange={(event) => setMoaUntil(event.target.value)}
+                />
+                <div className="flex items-end">
+                  <Button type="submit" disabled={moaMutation.isPending}>
+                    {moaMutation.isPending ? 'Saving…' : 'Save MOA'}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+
+            <Card>
               <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
                 <ClipboardCheck className="size-5 text-brand-700" aria-hidden="true" />
                 Documents
@@ -263,6 +345,31 @@ export function CoordinatorCompanyDetailPage() {
                   </div>
                 ))}
               </div>
+            </Card>
+
+            <Card>
+              <h2 className="text-lg font-bold text-slate-900">Company supervisors</h2>
+              {data.supervisors.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">
+                  No supervisors configured. The company can add them from its Supervisors page.
+                </p>
+              ) : (
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {data.supervisors.map((supervisor) => (
+                    <div
+                      key={supervisor.id}
+                      className="rounded-lg border border-slate-200 px-3 py-2.5"
+                    >
+                      <p className="text-sm font-semibold text-slate-800">
+                        {supervisor.firstName} {supervisor.lastName}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {supervisor.position ?? 'Supervisor'} · {supervisor.email}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Card>
 
             <Card>

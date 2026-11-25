@@ -61,4 +61,13 @@ public class CoordinatorCompanyController {
         return ResponseEntity.ok(directoryService.updateCompanyVerification(
                 id, request, principal.userId()));
     }
+
+    @PatchMapping("/{id}/moa")
+    public ResponseEntity<CoordinatorCompanyRow> updateMoa(
+            @PathVariable Long id,
+            @Valid @RequestBody CoordinatorMoaRequest request,
+            @CurrentUser AuthPrincipal principal
+    ) {
+        return ResponseEntity.ok(directoryService.updateCompanyMoa(id, request, principal.userId()));
+    }
 }

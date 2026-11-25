@@ -174,7 +174,10 @@ public class ProfileService {
                         company.getAddress(),
                         company.getAbout(),
                         company.getVerificationStatus(),
-                        company.getVerifiedAt()
+                        company.getVerifiedAt(),
+                        company.getMoaReference(),
+                        company.getMoaValidFrom(),
+                        company.getMoaValidUntil()
                 ),
                 coordinator == null ? null : new ProfileResponse.CoordinatorDetails(
                         coordinator.getId(),

@@ -22,6 +22,9 @@ export interface CompanyProfileDetails {
   about: string | null
   verificationStatus: string
   verifiedAt: string | null
+  moaReference: string | null
+  moaValidFrom: string | null
+  moaValidUntil: string | null
 }
 
 export interface CoordinatorProfileDetails {

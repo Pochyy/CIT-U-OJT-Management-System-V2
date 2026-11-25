@@ -15,12 +15,19 @@ import com.citu.ojt.document.domain.DocumentOwnerType;
 import com.citu.ojt.document.domain.DocumentStatus;
 import com.citu.ojt.document.repository.DocumentRepository;
 import com.citu.ojt.document.service.DocumentService;
+import com.citu.ojt.enrollment.repository.OjtEnrollmentRepository;
+import com.citu.ojt.enrollment.service.EnrollmentService;
 import com.citu.ojt.internship.domain.Internship;
 import com.citu.ojt.internship.domain.InternshipStatus;
 import com.citu.ojt.internship.repository.InternshipRepository;
 import com.citu.ojt.notification.repository.NotificationRepository;
+import com.citu.ojt.placement.domain.PlacementStatus;
+import com.citu.ojt.placement.repository.PlacementRepository;
+import com.citu.ojt.placement.service.PlacementService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.supervisor.repository.CompanySupervisorRepository;
+import com.citu.ojt.term.repository.AcademicTermRepository;
 import com.citu.ojt.user.domain.Role;
 import com.citu.ojt.user.domain.User;
 import com.citu.ojt.user.repository.UserRepository;
@@ -67,6 +74,18 @@ class DashboardServiceTest {
     @Mock
     private AttendanceService attendanceService;
     @Mock
+    private EnrollmentService enrollmentService;
+    @Mock
+    private PlacementService placementService;
+    @Mock
+    private OjtEnrollmentRepository enrollmentRepository;
+    @Mock
+    private PlacementRepository placementRepository;
+    @Mock
+    private CompanySupervisorRepository supervisorRepository;
+    @Mock
+    private AcademicTermRepository termRepository;
+    @Mock
     private AuditQueryService auditQueryService;
 
     private DashboardService service;
@@ -84,9 +103,18 @@ class DashboardServiceTest {
                 notificationRepository,
                 documentService,
                 attendanceService,
+                enrollmentService,
+                placementService,
+                enrollmentRepository,
+                placementRepository,
+                supervisorRepository,
+                termRepository,
                 auditQueryService
         );
         when(documentService.listForOwner(any(), any())).thenReturn(List.of());
+        when(enrollmentService.currentForStudent(any())).thenReturn(null);
+        when(placementService.currentForStudent(any())).thenReturn(null);
+        when(termRepository.findFirstByActiveTrue()).thenReturn(java.util.Optional.empty());
         when(certificateRepository.findByApplication_Student_IdOrderByIssuedAtDesc(any())).thenReturn(List.of());
         when(certificateRepository.findByIssuedBy_IdOrderByIssuedAtDesc(any())).thenReturn(List.of());
         when(applicationRepository.findByStudent_IdOrderByAppliedAtDesc(any())).thenReturn(List.of());
@@ -172,11 +200,16 @@ class DashboardServiceTest {
         when(internshipRepository.countByStatus(InternshipStatus.OPEN)).thenReturn(5L);
         when(applicationRepository.countByStatus(ApplicationStatus.ACCEPTED)).thenReturn(6L);
         when(certificateRepository.count()).thenReturn(2L);
+        when(placementRepository.countByStatus(PlacementStatus.ACTIVE)).thenReturn(5L);
+        when(enrollmentRepository.countByStatus(any())).thenReturn(8L);
+        when(supervisorRepository.count()).thenReturn(3L);
 
         var response = service.coordinator();
 
         assertThat(response.students()).isEqualTo(10);
         assertThat(response.pendingCompanies()).isEqualTo(2);
+        assertThat(response.activePlacements()).isEqualTo(5);
+        assertThat(response.activeEnrollments()).isEqualTo(8);
         assertThat(response.atRisk()).hasSize(1);
         assertThat(response.atRisk().get(0).progressPercent()).isEqualTo(10);
     }
@@ -209,6 +242,8 @@ class DashboardServiceTest {
         company.setUser(user);
         company.setCompanyName("Acme");
         company.setVerificationStatus("VERIFIED");
+        company.setMoaValidFrom(LocalDate.now().minusMonths(1));
+        company.setMoaValidUntil(LocalDate.now().plusYears(1));
         return company;
     }
 

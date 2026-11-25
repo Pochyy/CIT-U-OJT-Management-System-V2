@@ -58,6 +58,21 @@ const CoordinatorAuditPage = lazy(() =>
     default: module.CoordinatorAuditPage,
   })),
 )
+const CoordinatorTermsPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorTermsPage').then((module) => ({
+    default: module.CoordinatorTermsPage,
+  })),
+)
+const CompanySupervisorsPage = lazy(() =>
+  import('@/features/company/pages/CompanySupervisorsPage').then((module) => ({
+    default: module.CompanySupervisorsPage,
+  })),
+)
+const CompanyPlacementsPage = lazy(() =>
+  import('@/features/company/pages/CompanyPlacementsPage').then((module) => ({
+    default: module.CompanyPlacementsPage,
+  })),
+)
 const VerifyCertificatePage = lazy(() =>
   import('@/features/certificates/pages/VerifyCertificatePage').then((module) => ({
     default: module.VerifyCertificatePage,
@@ -296,6 +311,22 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/company/supervisors',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <CompanySupervisorsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/company/placements',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <CompanyPlacementsPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/company/verification',
             element: (
               <RoleRoute allow="COMPANY">
@@ -404,6 +435,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allow="COORDINATOR">
                 <CoordinatorAuditPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/terms',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorTermsPage />
               </RoleRoute>
             ),
           },

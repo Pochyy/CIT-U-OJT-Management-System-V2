@@ -18,6 +18,7 @@ import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
 import { Spinner } from '@/shared/ui/Spinner'
+import { formatDate } from '@/shared/lib/format'
 
 const QUICK_LINKS = [
   { label: 'Browse opportunities', to: '/student/opportunities' },
@@ -34,7 +35,6 @@ export function StudentDashboard() {
 
   const data = dashboardQuery.data
   const progress = data?.progress
-  const progressPercent = progress ? Math.min(100, progress.progressPercent) : 0
 
   return (
     <PortalShell
@@ -94,50 +94,67 @@ export function StudentDashboard() {
               <Card className="lg:col-span-2">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-slate-900">Placement progress</h2>
+                    <h2 className="text-lg font-bold text-slate-900">Term & placement</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                      {progress
-                        ? `${progress.companyName} · ${progress.positionTitle}`
-                        : 'Your progress appears after a company accepts your application.'}
+                      Your active OJT enrollment, supervisor, and MOA status.
                     </p>
                   </div>
-                  <Badge tone={data.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>
-                    Requirements {data.verificationStatus.toLowerCase()}
-                  </Badge>
+                  {data.placement ? (
+                    <Badge
+                      tone={
+                        data.placement.moaStatus === 'VALID'
+                          ? 'success'
+                          : data.placement.moaStatus === 'NOT_SET'
+                            ? 'warning'
+                            : 'danger'
+                      }
+                    >
+                      MOA {data.placement.moaStatus.replaceAll('_', ' ').toLowerCase()}
+                    </Badge>
+                  ) : null}
                 </div>
 
-                {progress ? (
-                  <>
-                    <div className="mt-6 h-3 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-brand-700 transition-all"
-                        style={{ width: `${progressPercent}%` }}
-                      />
+                {data.enrollment ? (
+                  <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-slate-500">Term</dt>
+                      <dd className="mt-1 font-semibold text-slate-900">{data.enrollment.termName}</dd>
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                      <span>{progressPercent}% complete</span>
-                      <span>{Math.max(0, progress.requiredHours - progress.completedHours).toFixed(1)} h remaining</span>
+                    <div>
+                      <dt className="text-slate-500">Enrollment</dt>
+                      <dd className="mt-1 font-semibold text-slate-900">{data.enrollment.status}</dd>
                     </div>
-                    <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-3">
-                      <div>
-                        <dt className="text-slate-500">Attendance rate</dt>
-                        <dd className="mt-1 font-semibold text-slate-900">{progress.attendanceRate}%</dd>
-                      </div>
-                      <div>
-                        <dt className="text-slate-500">Present / late</dt>
-                        <dd className="mt-1 font-semibold text-slate-900">
-                          {progress.presentDays} / {progress.lateDays}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-slate-500">Derived absences</dt>
-                        <dd className="mt-1 font-semibold text-slate-900">{progress.absentDays}</dd>
-                      </div>
-                    </dl>
-                  </>
+                    <div>
+                      <dt className="text-slate-500">Required hours</dt>
+                      <dd className="mt-1 font-semibold text-slate-900">
+                        {data.enrollment.requiredHours}
+                      </dd>
+                    </div>
+                  </dl>
                 ) : (
-                  <p className="mt-5 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">
-                    No accepted placement yet. Browse opportunities and submit an application.
+                  <p className="mt-4 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+                    You are not enrolled in an academic term yet. Your coordinator will enroll you.
+                  </p>
+                )}
+
+                {data.placement ? (
+                  <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
+                    <p className="font-semibold text-slate-800">
+                      {data.placement.positionTitle} · {data.placement.companyName}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Supervisor: {data.placement.supervisorName ?? 'Not assigned'} · Start{' '}
+                      {formatDate(data.placement.startDate)} · End{' '}
+                      {data.placement.endDate ? formatDate(data.placement.endDate) : 'ongoing'}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      MOA: {data.placement.moaReference ?? 'not configured'} · Valid until{' '}
+                      {formatDate(data.placement.moaValidUntil)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-slate-500">
+                    No placement yet. Your placement is created when a company accepts your application.
                   </p>
                 )}
               </Card>

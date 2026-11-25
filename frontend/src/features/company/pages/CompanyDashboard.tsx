@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FileText,
   ShieldCheck,
+  UserRound,
   Users,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -18,10 +19,13 @@ import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
 import { Card } from '@/shared/ui/Card'
 import { Spinner } from '@/shared/ui/Spinner'
+import { formatDate } from '@/shared/lib/format'
 
 const QUICK_LINKS = [
   { label: 'Manage postings', to: '/company/postings' },
   { label: 'Review applicants', to: '/company/applicants' },
+  { label: 'OJT placements', to: '/company/placements' },
+  { label: 'Company supervisors', to: '/company/supervisors' },
   { label: 'Verification documents', to: '/company/verification' },
   { label: 'Issue certificates', to: '/company/certificates' },
 ]
@@ -56,7 +60,7 @@ export function CompanyDashboard() {
 
         {data ? (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               <StatCard
                 label="Open postings"
                 value={data.postingsOpen}
@@ -88,6 +92,21 @@ export function CompanyDashboard() {
                 icon={ClipboardCheck}
                 tone={data.documentsPending > 0 ? 'warning' : 'success'}
                 to="/company/verification"
+              />
+              <StatCard
+                label="Active placements"
+                value={data.activePlacements}
+                hint={`${data.completedPlacements} completed`}
+                icon={Users}
+                tone="success"
+                to="/company/placements"
+              />
+              <StatCard
+                label="Supervisors"
+                value={data.supervisors}
+                hint="Assignable to placements"
+                icon={UserRound}
+                to="/company/supervisors"
               />
             </div>
 
@@ -171,6 +190,23 @@ export function CompanyDashboard() {
                     {data.documentsVerified} verified · {data.documentsPending} pending ·{' '}
                     {data.documentsRequired} required
                   </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <Badge
+                      tone={
+                        data.moaStatus === 'VALID'
+                          ? 'success'
+                          : data.moaStatus === 'NOT_SET'
+                            ? 'warning'
+                            : 'danger'
+                      }
+                    >
+                      MOA {data.moaStatus.replaceAll('_', ' ').toLowerCase()}
+                    </Badge>
+                    <span>
+                      {data.moaReference ?? 'No MOA reference'} · valid until{' '}
+                      {formatDate(data.moaValidUntil)}
+                    </span>
+                  </div>
                 </div>
                 <Link
                   to="/company/verification"

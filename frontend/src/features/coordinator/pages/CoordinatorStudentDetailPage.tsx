@@ -12,6 +12,7 @@ import {
 import { AccountStatusBadge, VerificationBadge } from '@/features/coordinator/components/StatusBadges'
 import { PortalShell } from '@/features/dashboard/PortalShell'
 import { downloadDocument } from '@/features/documents/api'
+import { enrollStudent, getTerms } from '@/features/terms/api'
 import { formatDate, formatDateTime } from '@/shared/lib/format'
 import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
@@ -28,6 +29,8 @@ export function CoordinatorStudentDetailPage() {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  const [selectedTermId, setSelectedTermId] = useState('')
+  const [requiredHours, setRequiredHours] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -36,6 +39,7 @@ export function CoordinatorStudentDetailPage() {
     queryFn: () => getCoordinatorStudent(studentId),
     enabled: Number.isFinite(studentId),
   })
+  const termsQuery = useQuery({ queryKey: ['terms'], queryFn: getTerms })
 
   const statusMutation = useMutation({
     mutationFn: () =>
@@ -52,6 +56,28 @@ export function CoordinatorStudentDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['coordinator', 'student', studentId] }),
         queryClient.invalidateQueries({ queryKey: ['coordinator', 'students'] }),
       ])
+    },
+    onError: (error: Error) => {
+      setMessage(null)
+      setActionError(error.message)
+    },
+  })
+
+  const activeTerm = termsQuery.data?.find((term) => term.active) ?? null
+  const effectiveTermId = selectedTermId || (activeTerm ? String(activeTerm.id) : '')
+
+  const enrollMutation = useMutation({
+    mutationFn: () =>
+      enrollStudent(Number(effectiveTermId), {
+        studentId,
+        requiredHours: requiredHours ? Number(requiredHours) : undefined,
+        status: 'ACTIVE',
+      }),
+    onSuccess: async () => {
+      setMessage('Student enrolled in the selected term.')
+      setActionError(null)
+      setRequiredHours('')
+      await queryClient.invalidateQueries({ queryKey: ['coordinator', 'student', studentId] })
     },
     onError: (error: Error) => {
       setMessage(null)
@@ -216,6 +242,127 @@ export function CoordinatorStudentDetailPage() {
                 </div>
               </Card>
             </div>
+
+            <Card>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">OJT enrollment & placement</h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Term enrollment, supervisor, and MOA status for this student.
+                  </p>
+                </div>
+                {data.enrollment ? (
+                  <Badge tone={data.enrollment.status === 'ACTIVE' ? 'success' : 'warning'}>
+                    {data.enrollment.status}
+                  </Badge>
+                ) : null}
+              </div>
+
+              {data.enrollment ? (
+                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-slate-500">Term</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">{data.enrollment.termName}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Required hours</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">{data.enrollment.requiredHours}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Enrolled</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
+                      {formatDate(data.enrollment.enrolledAt)}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-4 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+                  This student is not enrolled in an academic term yet.
+                </p>
+              )}
+
+              {data.placement ? (
+                <div className="mt-4 rounded-lg bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-800">
+                      {data.placement.positionTitle} · {data.placement.companyName}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge tone={data.placement.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                        {data.placement.status}
+                      </Badge>
+                      <Badge
+                        tone={
+                          data.placement.moaStatus === 'VALID'
+                            ? 'success'
+                            : data.placement.moaStatus === 'NOT_SET'
+                              ? 'warning'
+                              : 'danger'
+                        }
+                      >
+                        MOA {data.placement.moaStatus.replaceAll('_', ' ').toLowerCase()}
+                      </Badge>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Supervisor: {data.placement.supervisorName ?? 'Not assigned'} · Start{' '}
+                    {formatDate(data.placement.startDate)} · End{' '}
+                    {data.placement.endDate ? formatDate(data.placement.endDate) : 'ongoing'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {data.placement.completedHours} / {data.placement.requiredHours} hours ·{' '}
+                    {data.placement.progressPercent}%
+                  </p>
+                </div>
+              ) : null}
+
+              <form
+                className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto]"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  enrollMutation.mutate()
+                }}
+              >
+                <Select
+                  label="Enroll in term"
+                  value={effectiveTermId}
+                  onChange={(event) => setSelectedTermId(event.target.value)}
+                  disabled={!termsQuery.data?.length}
+                >
+                  {termsQuery.data?.map((term) => (
+                    <option key={term.id} value={term.id}>
+                      {term.name} {term.active ? '(active)' : ''}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  label="Required hours"
+                  type="number"
+                  min={1}
+                  step={0.5}
+                  placeholder={activeTerm ? String(activeTerm.requiredHours) : '486'}
+                  value={requiredHours}
+                  onChange={(event) => setRequiredHours(event.target.value)}
+                />
+                <div className="flex items-end">
+                  <Button
+                    type="submit"
+                    disabled={enrollMutation.isPending || !effectiveTermId}
+                  >
+                    {enrollMutation.isPending ? 'Saving…' : 'Enroll / update'}
+                  </Button>
+                </div>
+              </form>
+              {!termsQuery.isPending && !termsQuery.data?.length ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  Create an academic term first from{' '}
+                  <Link to="/coordinator/terms" className="font-semibold text-brand-800">
+                    Academic terms
+                  </Link>
+                  .
+                </p>
+              ) : null}
+            </Card>
 
             <Card>
               <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">

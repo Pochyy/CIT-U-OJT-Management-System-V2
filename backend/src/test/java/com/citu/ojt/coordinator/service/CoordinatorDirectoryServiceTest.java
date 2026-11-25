@@ -10,9 +10,12 @@ import com.citu.ojt.company.repository.CompanyProfileRepository;
 import com.citu.ojt.coordinator.api.CoordinatorStatusRequest;
 import com.citu.ojt.coordinator.api.CoordinatorVerificationRequest;
 import com.citu.ojt.document.service.DocumentService;
+import com.citu.ojt.enrollment.service.EnrollmentService;
 import com.citu.ojt.internship.repository.InternshipRepository;
+import com.citu.ojt.placement.service.PlacementService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.supervisor.repository.CompanySupervisorRepository;
 import com.citu.ojt.user.domain.Role;
 import com.citu.ojt.user.domain.User;
 import com.citu.ojt.user.domain.UserStatus;
@@ -65,6 +68,12 @@ class CoordinatorDirectoryServiceTest {
     @Mock
     private AttendanceService attendanceService;
     @Mock
+    private EnrollmentService enrollmentService;
+    @Mock
+    private PlacementService placementService;
+    @Mock
+    private CompanySupervisorRepository supervisorRepository;
+    @Mock
     private AuditService auditService;
 
     private CoordinatorDirectoryService service;
@@ -81,6 +90,9 @@ class CoordinatorDirectoryServiceTest {
                 refreshTokenRepository,
                 documentService,
                 attendanceService,
+                enrollmentService,
+                placementService,
+                supervisorRepository,
                 auditService,
                 Clock.fixed(FIXED_NOW, ZoneOffset.UTC)
         );
@@ -88,6 +100,8 @@ class CoordinatorDirectoryServiceTest {
         when(companyProfileRepository.save(any(CompanyProfile.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(documentService.listForOwner(any(), any())).thenReturn(List.of());
+        when(supervisorRepository.findByCompany_IdOrderByLastNameAscFirstNameAsc(any()))
+                .thenReturn(List.of());
         when(applicationRepository.findByStudent_IdOrderByAppliedAtDesc(any())).thenReturn(List.of());
         when(applicationRepository.findByInternship_Company_IdOrderByAppliedAtDesc(any())).thenReturn(List.of());
         when(certificateRepository.findByApplication_Student_IdOrderByIssuedAtDesc(any())).thenReturn(List.of());

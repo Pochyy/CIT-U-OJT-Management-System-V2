@@ -18,18 +18,30 @@ import com.citu.ojt.document.domain.DocumentOwnerType;
 import com.citu.ojt.document.domain.DocumentStatus;
 import com.citu.ojt.document.repository.DocumentRepository;
 import com.citu.ojt.document.service.DocumentService;
+import com.citu.ojt.enrollment.api.EnrollmentResponse;
+import com.citu.ojt.enrollment.domain.EnrollmentStatus;
+import com.citu.ojt.enrollment.repository.OjtEnrollmentRepository;
+import com.citu.ojt.enrollment.service.EnrollmentService;
 import com.citu.ojt.internship.domain.Internship;
 import com.citu.ojt.internship.domain.InternshipStatus;
 import com.citu.ojt.internship.repository.InternshipRepository;
 import com.citu.ojt.notification.repository.NotificationRepository;
+import com.citu.ojt.placement.api.PlacementResponse;
+import com.citu.ojt.placement.domain.PlacementStatus;
+import com.citu.ojt.placement.repository.PlacementRepository;
+import com.citu.ojt.placement.service.PlacementService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.supervisor.repository.CompanySupervisorRepository;
+import com.citu.ojt.term.domain.AcademicTerm;
+import com.citu.ojt.term.repository.AcademicTermRepository;
 import com.citu.ojt.user.domain.Role;
 import com.citu.ojt.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -48,6 +60,12 @@ public class DashboardService {
     private final NotificationRepository notificationRepository;
     private final DocumentService documentService;
     private final AttendanceService attendanceService;
+    private final EnrollmentService enrollmentService;
+    private final PlacementService placementService;
+    private final OjtEnrollmentRepository enrollmentRepository;
+    private final PlacementRepository placementRepository;
+    private final CompanySupervisorRepository supervisorRepository;
+    private final AcademicTermRepository termRepository;
     private final AuditQueryService auditQueryService;
 
     public DashboardService(
@@ -61,6 +79,12 @@ public class DashboardService {
             NotificationRepository notificationRepository,
             DocumentService documentService,
             AttendanceService attendanceService,
+            EnrollmentService enrollmentService,
+            PlacementService placementService,
+            OjtEnrollmentRepository enrollmentRepository,
+            PlacementRepository placementRepository,
+            CompanySupervisorRepository supervisorRepository,
+            AcademicTermRepository termRepository,
             AuditQueryService auditQueryService
     ) {
         this.studentProfileRepository = studentProfileRepository;
@@ -73,6 +97,12 @@ public class DashboardService {
         this.notificationRepository = notificationRepository;
         this.documentService = documentService;
         this.attendanceService = attendanceService;
+        this.enrollmentService = enrollmentService;
+        this.placementService = placementService;
+        this.enrollmentRepository = enrollmentRepository;
+        this.placementRepository = placementRepository;
+        this.supervisorRepository = supervisorRepository;
+        this.termRepository = termRepository;
         this.auditQueryService = auditQueryService;
     }
 
@@ -87,6 +117,8 @@ public class DashboardService {
         List<DocumentView> documents = documentService
                 .listForOwner(DocumentOwnerType.STUDENT, student.getId());
         StudentAttendanceSummary progress = attendanceService.progressForStudent(student.getId());
+        EnrollmentResponse enrollment = enrollmentService.currentForStudent(student.getId());
+        PlacementResponse placement = placementService.currentForStudent(student.getId());
 
         return new StudentDashboardResponse(
                 fullName(student),
@@ -95,6 +127,8 @@ public class DashboardService {
                 student.getYearLevel(),
                 student.getVerificationStatus(),
                 progress,
+                enrollment,
+                placement,
                 applications.size(),
                 applicationCounts.getOrDefault(ApplicationStatus.SUBMITTED, 0),
                 applicationCounts.getOrDefault(ApplicationStatus.SHORTLISTED, 0),
@@ -128,10 +162,22 @@ public class DashboardService {
 
         int totalSlots = postings.stream().mapToInt(Internship::getTotalSlots).sum();
         int acceptedSlots = postings.stream().mapToInt(Internship::getAcceptedCount).sum();
+        long supervisors = supervisorRepository.countByCompany_Id(company.getId());
+        long activePlacements = placementRepository
+                .countByApplication_Internship_Company_IdAndStatus(company.getId(), PlacementStatus.ACTIVE);
+        long completedPlacements = placementRepository
+                .countByApplication_Internship_Company_IdAndStatus(company.getId(), PlacementStatus.COMPLETED);
 
         return new CompanyDashboardResponse(
                 company.getCompanyName(),
                 company.getVerificationStatus(),
+                company.getMoaReference(),
+                company.getMoaValidFrom(),
+                company.getMoaValidUntil(),
+                moaStatus(company),
+                supervisors,
+                activePlacements,
+                completedPlacements,
                 postings.size(),
                 (int) postings.stream().filter(p -> p.getStatus() == InternshipStatus.OPEN).count(),
                 (int) postings.stream().filter(p -> p.getStatus() == InternshipStatus.DRAFT).count(),
@@ -185,10 +231,28 @@ public class DashboardService {
                 documentRepository.countByStatus(DocumentStatus.PENDING),
                 internshipRepository.countByStatus(InternshipStatus.OPEN),
                 applicationRepository.countByStatus(ApplicationStatus.ACCEPTED),
+                placementRepository.countByStatus(PlacementStatus.ACTIVE),
+                enrollmentRepository.countByStatus(EnrollmentStatus.ACTIVE),
+                supervisorRepository.count(),
                 certificateRepository.count(),
+                termRepository.findFirstByActiveTrue().map(AcademicTerm::getName).orElse(null),
                 atRisk,
                 auditQueryService.search(null, null, null, null, null, 0, 6).content()
         );
+    }
+
+    private String moaStatus(CompanyProfile company) {
+        LocalDate today = LocalDate.now();
+        if (company.getMoaValidUntil() == null) {
+            return "NOT_SET";
+        }
+        if (company.getMoaValidUntil().isBefore(today)) {
+            return "EXPIRED";
+        }
+        if (company.getMoaValidFrom() != null && company.getMoaValidFrom().isAfter(today)) {
+            return "NOT_STARTED";
+        }
+        return "VALID";
     }
 
     private Map<ApplicationStatus, Integer> counts(List<Application> applications) {

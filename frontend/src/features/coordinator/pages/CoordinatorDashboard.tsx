@@ -5,6 +5,7 @@ import {
   Award,
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
   FileText,
   ShieldCheck,
   Users,
@@ -48,7 +49,7 @@ export function CoordinatorDashboard() {
 
         {data ? (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               <StatCard
                 label="Students"
                 value={data.students}
@@ -78,6 +79,13 @@ export function CoordinatorDashboard() {
                 hint={`${data.openPostings} open postings`}
                 icon={BriefcaseBusiness}
                 to="/coordinator/progress"
+              />
+              <StatCard
+                label="Active term"
+                value={data.activeTermName ?? 'None'}
+                hint={`${data.activeEnrollments} active enrollments · ${data.supervisors} supervisors`}
+                icon={CalendarDays}
+                to="/coordinator/terms"
               />
             </div>
 
@@ -203,6 +211,12 @@ export function CoordinatorDashboard() {
               <Card>
                 <h2 className="text-base font-bold text-slate-900">Coordinator tools</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    to="/coordinator/terms"
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Academic terms
+                  </Link>
                   <Link
                     to="/coordinator/students"
                     className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"

@@ -11,7 +11,11 @@ public record CoordinatorDashboardResponse(
         long pendingDocuments,
         long openPostings,
         long acceptedPlacements,
+        long activePlacements,
+        long activeEnrollments,
+        long supervisors,
         long certificatesIssued,
+        String activeTermName,
         List<AtRiskStudent> atRisk,
         List<AuditEntry> recentActivity
 ) {

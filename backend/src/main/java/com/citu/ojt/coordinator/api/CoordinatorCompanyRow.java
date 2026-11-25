@@ -2,6 +2,7 @@ package com.citu.ojt.coordinator.api;
 
 import com.citu.ojt.company.domain.CompanyProfile;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record CoordinatorCompanyRow(
@@ -18,6 +19,9 @@ public record CoordinatorCompanyRow(
         String userStatus,
         String verificationStatus,
         LocalDateTime verifiedAt,
+        String moaReference,
+        LocalDate moaValidFrom,
+        LocalDate moaValidUntil,
         LocalDateTime createdAt
 ) {
 
@@ -36,6 +40,9 @@ public record CoordinatorCompanyRow(
                 company.getUser().getStatus().name(),
                 company.getVerificationStatus(),
                 company.getVerifiedAt(),
+                company.getMoaReference(),
+                company.getMoaValidFrom(),
+                company.getMoaValidUntil(),
                 company.getCreatedAt()
         );
     }

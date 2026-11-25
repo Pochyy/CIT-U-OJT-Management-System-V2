@@ -13,16 +13,23 @@ import com.citu.ojt.coordinator.api.CoordinatorApplicationSummary;
 import com.citu.ojt.coordinator.api.CoordinatorCertificateSummary;
 import com.citu.ojt.coordinator.api.CoordinatorCompanyDetail;
 import com.citu.ojt.coordinator.api.CoordinatorCompanyRow;
+import com.citu.ojt.coordinator.api.CoordinatorMoaRequest;
 import com.citu.ojt.coordinator.api.CoordinatorStatusRequest;
 import com.citu.ojt.coordinator.api.CoordinatorStudentDetail;
 import com.citu.ojt.coordinator.api.CoordinatorStudentRow;
 import com.citu.ojt.coordinator.api.CoordinatorVerificationRequest;
 import com.citu.ojt.document.domain.DocumentOwnerType;
 import com.citu.ojt.document.service.DocumentService;
+import com.citu.ojt.enrollment.api.EnrollmentResponse;
+import com.citu.ojt.enrollment.service.EnrollmentService;
 import com.citu.ojt.internship.api.InternshipResponse;
 import com.citu.ojt.internship.repository.InternshipRepository;
+import com.citu.ojt.placement.api.PlacementResponse;
+import com.citu.ojt.placement.service.PlacementService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.supervisor.api.CompanySupervisorResponse;
+import com.citu.ojt.supervisor.repository.CompanySupervisorRepository;
 import com.citu.ojt.user.domain.User;
 import com.citu.ojt.user.domain.UserStatus;
 import com.citu.ojt.user.repository.UserRepository;
@@ -58,6 +65,9 @@ public class CoordinatorDirectoryService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final DocumentService documentService;
     private final AttendanceService attendanceService;
+    private final EnrollmentService enrollmentService;
+    private final PlacementService placementService;
+    private final CompanySupervisorRepository supervisorRepository;
     private final AuditService auditService;
     private final Clock clock;
 
@@ -71,6 +81,9 @@ public class CoordinatorDirectoryService {
             RefreshTokenRepository refreshTokenRepository,
             DocumentService documentService,
             AttendanceService attendanceService,
+            EnrollmentService enrollmentService,
+            PlacementService placementService,
+            CompanySupervisorRepository supervisorRepository,
             AuditService auditService,
             Clock clock
     ) {
@@ -83,6 +96,9 @@ public class CoordinatorDirectoryService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.documentService = documentService;
         this.attendanceService = attendanceService;
+        this.enrollmentService = enrollmentService;
+        this.placementService = placementService;
+        this.supervisorRepository = supervisorRepository;
         this.auditService = auditService;
         this.clock = clock;
     }
@@ -112,6 +128,8 @@ public class CoordinatorDirectoryService {
         return new CoordinatorStudentDetail(
                 CoordinatorStudentRow.from(student),
                 attendanceService.progressForStudent(studentId),
+                enrollmentService.currentForStudent(studentId),
+                placementService.currentForStudent(studentId),
                 applicationRepository.findByStudent_IdOrderByAppliedAtDesc(studentId)
                         .stream()
                         .map(CoordinatorApplicationSummary::from)
@@ -182,6 +200,10 @@ public class CoordinatorDirectoryService {
                 certificateRepository.findByIssuedBy_IdOrderByIssuedAtDesc(company.getUser().getId())
                         .stream()
                         .map(CoordinatorCertificateSummary::from)
+                        .toList(),
+                supervisorRepository.findByCompany_IdOrderByLastNameAscFirstNameAsc(companyId)
+                        .stream()
+                        .map(CompanySupervisorResponse::from)
                         .toList()
         );
     }
@@ -236,6 +258,44 @@ public class CoordinatorDirectoryService {
         }
         auditService.record(actorId, "COMPANY_VERIFICATION", "COMPANY", companyId,
                 beforeValues, afterValues);
+
+        return CoordinatorCompanyRow.from(company);
+    }
+
+    @Transactional
+    public CoordinatorCompanyRow updateCompanyMoa(
+            Long companyId,
+            CoordinatorMoaRequest request,
+            Long actorId
+    ) {
+        CompanyProfile company = companyProfileRepository.findById(companyId)
+                .orElseThrow(() -> notFound("COMPANY_NOT_FOUND", "Company profile not found."));
+
+        if (request.validFrom() != null && request.validUntil() != null
+                && request.validUntil().isBefore(request.validFrom())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_MOA_DATES",
+                    "The MOA end date must be on or after the start date.");
+        }
+
+        Map<String, Object> before = new LinkedHashMap<>();
+        before.put("reference", company.getMoaReference());
+        before.put("validFrom", company.getMoaValidFrom());
+        before.put("validUntil", company.getMoaValidUntil());
+        before.values().removeIf(value -> value == null);
+
+        company.setMoaReference(request.reference() == null || request.reference().isBlank()
+                ? null
+                : request.reference().trim());
+        company.setMoaValidFrom(request.validFrom());
+        company.setMoaValidUntil(request.validUntil());
+        companyProfileRepository.save(company);
+
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("reference", company.getMoaReference());
+        after.put("validFrom", company.getMoaValidFrom());
+        after.put("validUntil", company.getMoaValidUntil());
+        after.values().removeIf(value -> value == null);
+        auditService.record(actorId, "COMPANY_MOA_UPDATE", "COMPANY", companyId, before, after);
 
         return CoordinatorCompanyRow.from(company);
     }

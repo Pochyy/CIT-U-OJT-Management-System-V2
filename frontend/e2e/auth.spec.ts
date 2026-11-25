@@ -129,3 +129,40 @@ test('public certificate verification rejects an unknown code', async ({ page })
   await expect(page.getByRole('heading', { name: 'Verify a certificate' })).toBeVisible()
   await expect(page.getByText('Not verified')).toBeVisible()
 })
+
+test('coordinator opens academic terms', async ({ page }) => {
+  await signIn(page, 'coordinator@citu.edu', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/coordinator$/)
+
+  await page
+    .getByRole('navigation', { name: 'Portal navigation' })
+    .getByRole('link', { name: 'Academic terms', exact: true })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Academic terms' })).toBeVisible()
+  await expect(page.getByText('OJT 2026-2027').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Create academic term' })).toBeVisible()
+})
+
+test('company opens supervisors and OJT placements', async ({ page }) => {
+  await signIn(page, 'company@example.com', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/company$/)
+
+  const navigation = page.getByRole('navigation', { name: 'Portal navigation' })
+  await navigation.getByRole('link', { name: 'Supervisors', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Company supervisors' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add supervisor' })).toBeVisible()
+
+  await navigation.getByRole('link', { name: 'OJT placements', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'OJT placements' })).toBeVisible()
+  await expect(page.getByText('Demo Student').first()).toBeVisible()
+  await expect(page.getByText(/MOA valid/i).first()).toBeVisible()
+})
+
+test('student dashboard shows the active term and placement', async ({ page }) => {
+  await signIn(page, '2026-0001', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/student$/)
+
+  await expect(page.getByRole('heading', { name: 'Term & placement' })).toBeVisible()
+  await expect(page.getByText('OJT 2026-2027').first()).toBeVisible()
+  await expect(page.getByText(/Supervisor:/i)).toBeVisible()
+})

@@ -12,6 +12,7 @@ import com.citu.ojt.internship.domain.Internship;
 import com.citu.ojt.internship.domain.InternshipStatus;
 import com.citu.ojt.internship.repository.InternshipRepository;
 import com.citu.ojt.notification.service.NotificationService;
+import com.citu.ojt.placement.service.PlacementService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
 import com.citu.ojt.user.domain.Role;
@@ -63,6 +64,8 @@ class ApplicationServiceTest {
     @Mock
     private NotificationService notificationService;
     @Mock
+    private PlacementService placementService;
+    @Mock
     private AuditService auditService;
 
     private ApplicationService applicationService;
@@ -81,6 +84,7 @@ class ApplicationServiceTest {
                 companyProfileRepository,
                 userRepository,
                 notificationService,
+                placementService,
                 auditService,
                 Clock.fixed(Instant.parse("2026-03-01T00:00:00Z"), ZoneOffset.UTC)
         );
@@ -195,6 +199,19 @@ class ApplicationServiceTest {
 
         assertThat(response.status()).isEqualTo("ACCEPTED");
         assertThat(internship.getAcceptedCount()).isEqualTo(1);
+        verify(placementService).ensureForAcceptedApplication(any(Application.class), eq(3L));
+    }
+
+    @Test
+    void blocksAcceptanceWhenMoaExpired() {
+        company.setMoaValidUntil(LocalDate.of(2026, 2, 1));
+        Application application = application(ApplicationStatus.SHORTLISTED);
+        when(applicationRepository.findWithDetailsById(30L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.decide(3L, 30L, ApplicationStatus.ACCEPTED, null))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo("COMPANY_MOA_EXPIRED"));
     }
 
     @Test

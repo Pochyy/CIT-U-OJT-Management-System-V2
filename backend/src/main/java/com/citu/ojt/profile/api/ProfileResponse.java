@@ -1,5 +1,6 @@
 package com.citu.ojt.profile.api;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record ProfileResponse(
@@ -37,7 +38,10 @@ public record ProfileResponse(
             String address,
             String about,
             String verificationStatus,
-            LocalDateTime verifiedAt
+            LocalDateTime verifiedAt,
+            String moaReference,
+            LocalDate moaValidFrom,
+            LocalDate moaValidUntil
     ) {
     }
 

@@ -1,12 +1,21 @@
 package com.citu.ojt.bootstrap;
 
+import com.citu.ojt.application.domain.ApplicationStatus;
+import com.citu.ojt.application.repository.ApplicationRepository;
 import com.citu.ojt.common.config.AppProperties;
 import com.citu.ojt.company.domain.CompanyProfile;
 import com.citu.ojt.company.repository.CompanyProfileRepository;
 import com.citu.ojt.coordinator.domain.CoordinatorProfile;
 import com.citu.ojt.coordinator.repository.CoordinatorProfileRepository;
+import com.citu.ojt.enrollment.domain.EnrollmentStatus;
+import com.citu.ojt.enrollment.domain.OjtEnrollment;
+import com.citu.ojt.enrollment.repository.OjtEnrollmentRepository;
+import com.citu.ojt.placement.repository.PlacementRepository;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
+import com.citu.ojt.term.domain.AcademicTerm;
+import com.citu.ojt.term.domain.TermSemester;
+import com.citu.ojt.term.repository.AcademicTermRepository;
 import com.citu.ojt.user.domain.Role;
 import com.citu.ojt.user.domain.User;
 import com.citu.ojt.user.domain.UserStatus;
@@ -20,6 +29,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Component
@@ -33,6 +44,10 @@ public class DevDataSeeder implements ApplicationRunner {
     private final StudentProfileRepository studentProfileRepository;
     private final CompanyProfileRepository companyProfileRepository;
     private final CoordinatorProfileRepository coordinatorProfileRepository;
+    private final AcademicTermRepository academicTermRepository;
+    private final OjtEnrollmentRepository enrollmentRepository;
+    private final PlacementRepository placementRepository;
+    private final ApplicationRepository applicationRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(
@@ -41,6 +56,10 @@ public class DevDataSeeder implements ApplicationRunner {
             StudentProfileRepository studentProfileRepository,
             CompanyProfileRepository companyProfileRepository,
             CoordinatorProfileRepository coordinatorProfileRepository,
+            AcademicTermRepository academicTermRepository,
+            OjtEnrollmentRepository enrollmentRepository,
+            PlacementRepository placementRepository,
+            ApplicationRepository applicationRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.properties = properties;
@@ -48,6 +67,10 @@ public class DevDataSeeder implements ApplicationRunner {
         this.studentProfileRepository = studentProfileRepository;
         this.companyProfileRepository = companyProfileRepository;
         this.coordinatorProfileRepository = coordinatorProfileRepository;
+        this.academicTermRepository = academicTermRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.placementRepository = placementRepository;
+        this.applicationRepository = applicationRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -62,6 +85,7 @@ public class DevDataSeeder implements ApplicationRunner {
         seedCoordinator(seed);
         seedStudent(seed);
         seedCompany(seed);
+        seedTermEnrollmentAndPlacement(seed);
     }
 
     private void seedCoordinator(AppProperties.Seed seed) {
@@ -129,7 +153,15 @@ public class DevDataSeeder implements ApplicationRunner {
         if (isBlank(seed.companyEmail()) || isBlank(seed.companyPassword())) {
             return;
         }
-        if (userRepository.findByEmailIgnoreCase(seed.companyEmail()).isPresent()) {
+        var existingUser = userRepository.findByEmailIgnoreCase(seed.companyEmail());
+        if (existingUser.isPresent()) {
+            companyProfileRepository.findByUser_Id(existingUser.get().getId()).ifPresent(company -> {
+                if (company.getMoaValidUntil() == null) {
+                    setDemoMoa(company);
+                    companyProfileRepository.save(company);
+                    log.info("Backfilled dev company MOA validity.");
+                }
+            });
             return;
         }
 
@@ -151,9 +183,71 @@ public class DevDataSeeder implements ApplicationRunner {
         company.setAddress("Cebu IT Park, Cebu City");
         company.setAbout("Dev seed company used for local verification.");
         company.setVerificationStatus("VERIFIED");
+        setDemoMoa(company);
         companyProfileRepository.save(company);
 
         log.info("Seeded dev company account: {}", seed.companyEmail());
+    }
+
+    private void seedTermEnrollmentAndPlacement(AppProperties.Seed seed) {
+        AcademicTerm term = academicTermRepository.findFirstByActiveTrue().orElse(null);
+        if (term == null) {
+            var terms = academicTermRepository.findAllByOrderByStartDateDesc();
+            if (terms.isEmpty()) {
+                term = new AcademicTerm();
+                term.setName("OJT 2026-2027");
+                term.setSchoolYear("2026-2027");
+                term.setSemester(TermSemester.FIRST);
+                term.setStartDate(LocalDate.of(2026, 6, 1));
+                term.setEndDate(LocalDate.of(2026, 12, 18));
+                term.setRequiredHours(BigDecimal.valueOf(486));
+                term.setActive(true);
+                term = academicTermRepository.save(term);
+                log.info("Seeded dev academic term: {}", term.getName());
+            } else {
+                term = terms.get(0);
+                term.setActive(true);
+                term = academicTermRepository.save(term);
+            }
+        }
+
+        StudentProfile student = studentProfileRepository.findByStudentNumber(seed.studentNumber())
+                .orElse(null);
+        if (student == null) {
+            return;
+        }
+
+        AcademicTerm activeTerm = term;
+        OjtEnrollment enrollment = enrollmentRepository
+                .findByStudent_IdAndTerm_Id(student.getId(), activeTerm.getId())
+                .orElseGet(() -> {
+                    OjtEnrollment created = new OjtEnrollment();
+                    created.setStudent(student);
+                    created.setTerm(activeTerm);
+                    created.setRequiredHours(activeTerm.getRequiredHours());
+                    created.setStatus(EnrollmentStatus.ACTIVE);
+                    created.setEnrolledAt(LocalDateTime.now());
+                    created.setApprovedAt(LocalDateTime.now());
+                    return enrollmentRepository.save(created);
+                });
+
+        applicationRepository
+                .findFirstByStudent_IdAndStatusOrderByDecidedAtDesc(
+                        student.getId(), ApplicationStatus.ACCEPTED)
+                .flatMap(application -> placementRepository.findByApplication_Id(application.getId()))
+                .ifPresent(placement -> {
+                    if (placement.getEnrollment() == null) {
+                        placement.setEnrollment(enrollment);
+                        placementRepository.save(placement);
+                        log.info("Linked dev placement to active term enrollment.");
+                    }
+                });
+    }
+
+    private void setDemoMoa(CompanyProfile company) {
+        company.setMoaReference("CITU-DEMO-MOA-2026");
+        company.setMoaValidFrom(LocalDate.now().minusMonths(1));
+        company.setMoaValidUntil(LocalDate.now().plusYears(1));
     }
 
     private User createUser(String email, String rawPassword, Role role, String firstName, String lastName) {

@@ -14,6 +14,7 @@ import com.citu.ojt.internship.domain.Internship;
 import com.citu.ojt.internship.domain.InternshipStatus;
 import com.citu.ojt.internship.repository.InternshipRepository;
 import com.citu.ojt.notification.service.NotificationService;
+import com.citu.ojt.placement.service.PlacementService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
 import com.citu.ojt.user.repository.UserRepository;
@@ -37,6 +38,7 @@ public class ApplicationService {
     private final CompanyProfileRepository companyProfileRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final PlacementService placementService;
     private final AuditService auditService;
     private final Clock clock;
 
@@ -47,6 +49,7 @@ public class ApplicationService {
             CompanyProfileRepository companyProfileRepository,
             UserRepository userRepository,
             NotificationService notificationService,
+            PlacementService placementService,
             AuditService auditService,
             Clock clock
     ) {
@@ -56,6 +59,7 @@ public class ApplicationService {
         this.companyProfileRepository = companyProfileRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.placementService = placementService;
         this.auditService = auditService;
         this.clock = clock;
     }
@@ -201,6 +205,7 @@ public class ApplicationService {
         assertTransition(current, decision);
 
         if (decision == ApplicationStatus.ACCEPTED) {
+            assertMoaValid(company);
             if (internship.getAcceptedCount() >= internship.getTotalSlots()) {
                 throw new ApiException(HttpStatus.CONFLICT, "INTERNSHIP_FULL",
                         "All slots for this internship have been filled.");
@@ -220,6 +225,10 @@ public class ApplicationService {
         application.setDecidedAt(LocalDateTime.now(clock));
         application.setDecidedBy(userRepository.getReferenceById(companyUserId));
         application = applicationRepository.save(application);
+
+        if (decision == ApplicationStatus.ACCEPTED) {
+            placementService.ensureForAcceptedApplication(application, companyUserId);
+        }
 
         notificationService.create(
                 student.getUser().getId(),
@@ -247,6 +256,18 @@ public class ApplicationService {
         if (!allowed) {
             throw new ApiException(HttpStatus.CONFLICT, "INVALID_APPLICATION_TRANSITION",
                     "Cannot move an application from " + current + " to " + next + ".");
+        }
+    }
+
+    private void assertMoaValid(CompanyProfile company) {
+        LocalDate today = LocalDate.now(clock);
+        if (company.getMoaValidFrom() != null && company.getMoaValidFrom().isAfter(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "COMPANY_MOA_NOT_ACTIVE",
+                    "This company's MOA is not active yet.");
+        }
+        if (company.getMoaValidUntil() != null && company.getMoaValidUntil().isBefore(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "COMPANY_MOA_EXPIRED",
+                    "This company's MOA has expired. The coordinator must renew it before acceptance.");
         }
     }
 

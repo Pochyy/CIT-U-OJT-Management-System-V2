@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -53,6 +54,15 @@ public class CompanyProfile {
 
     @Column(name = "verified_at")
     private LocalDateTime verifiedAt;
+
+    @Column(name = "moa_reference", length = 150)
+    private String moaReference;
+
+    @Column(name = "moa_valid_from")
+    private LocalDate moaValidFrom;
+
+    @Column(name = "moa_valid_until")
+    private LocalDate moaValidUntil;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -148,6 +158,30 @@ public class CompanyProfile {
 
     public void setVerifiedAt(LocalDateTime verifiedAt) {
         this.verifiedAt = verifiedAt;
+    }
+
+    public String getMoaReference() {
+        return moaReference;
+    }
+
+    public void setMoaReference(String moaReference) {
+        this.moaReference = moaReference;
+    }
+
+    public LocalDate getMoaValidFrom() {
+        return moaValidFrom;
+    }
+
+    public void setMoaValidFrom(LocalDate moaValidFrom) {
+        this.moaValidFrom = moaValidFrom;
+    }
+
+    public LocalDate getMoaValidUntil() {
+        return moaValidUntil;
+    }
+
+    public void setMoaValidUntil(LocalDate moaValidUntil) {
+        this.moaValidUntil = moaValidUntil;
     }
 
     public LocalDateTime getCreatedAt() {

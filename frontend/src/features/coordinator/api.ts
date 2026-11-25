@@ -1,6 +1,9 @@
 import type { DocumentView } from '@/features/documents/types'
 import type { Internship, PageResponse } from '@/features/internships/types'
 import type { StudentAttendanceSummary } from '@/features/attendance/types'
+import type { Enrollment } from '@/features/terms/api'
+import type { Placement } from '@/features/placements/api'
+import type { CompanySupervisor } from '@/features/placements/api'
 import { apiFetch } from '@/shared/lib/http'
 
 export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'INACTIVE'
@@ -36,6 +39,9 @@ export interface CoordinatorCompanyRow {
   userStatus: string
   verificationStatus: string
   verifiedAt: string | null
+  moaReference: string | null
+  moaValidFrom: string | null
+  moaValidUntil: string | null
   createdAt: string
 }
 
@@ -65,6 +71,8 @@ export interface CoordinatorCertificateSummary {
 export interface CoordinatorStudentDetail {
   student: CoordinatorStudentRow
   progress: StudentAttendanceSummary | null
+  enrollment: Enrollment | null
+  placement: Placement | null
   applications: CoordinatorApplicationSummary[]
   documents: DocumentView[]
   certificates: CoordinatorCertificateSummary[]
@@ -76,6 +84,7 @@ export interface CoordinatorCompanyDetail {
   applications: CoordinatorApplicationSummary[]
   documents: DocumentView[]
   certificates: CoordinatorCertificateSummary[]
+  supervisors: CompanySupervisor[]
 }
 
 export interface AuditEntry {
@@ -160,6 +169,16 @@ export function updateCoordinatorCompanyVerification(
   return apiFetch(`/coordinator/companies/${id}/verification`, {
     method: 'PATCH',
     body: { status, reason },
+  })
+}
+
+export function updateCoordinatorCompanyMoa(
+  id: number,
+  input: { reference?: string; validFrom?: string; validUntil?: string },
+): Promise<CoordinatorCompanyRow> {
+  return apiFetch(`/coordinator/companies/${id}/moa`, {
+    method: 'PATCH',
+    body: input,
   })
 }
 
