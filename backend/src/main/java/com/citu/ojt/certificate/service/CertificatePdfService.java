@@ -10,6 +10,7 @@ import com.citu.ojt.storage.StorageService;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
+import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfWriter;
@@ -26,6 +27,12 @@ public class CertificatePdfService {
     private static final Color MAROON = new Color(123, 17, 19);
     private static final Color INK = new Color(30, 30, 35);
 
+    private final QrCodeService qrCodeService;
+
+    public CertificatePdfService(QrCodeService qrCodeService) {
+        this.qrCodeService = qrCodeService;
+    }
+
     public byte[] generate(
             String studentName,
             String studentNumber,
@@ -35,7 +42,8 @@ public class CertificatePdfService {
             String issuedByName,
             String issuedAt,
             String serial,
-            String verificationCode
+            String verificationCode,
+            String verificationUrl
     ) {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4.rotate(), 42, 42, 42, 42);
@@ -98,6 +106,17 @@ public class CertificatePdfService {
             codes.setAlignment(Element.ALIGN_CENTER);
             codes.setSpacingBefore(35);
             document.add(codes);
+
+            byte[] qr = qrCodeService.png(verificationUrl, 120);
+            Image qrImage = Image.getInstance(qr);
+            qrImage.setAlignment(Element.ALIGN_CENTER);
+            qrImage.setSpacingBefore(10);
+            document.add(qrImage);
+
+            Paragraph scan = new Paragraph("Scan to verify",
+                    new Font(Font.HELVETICA, 8, Font.NORMAL, new Color(120, 120, 128)));
+            scan.setAlignment(Element.ALIGN_CENTER);
+            document.add(scan);
 
             document.close();
             return output.toByteArray();

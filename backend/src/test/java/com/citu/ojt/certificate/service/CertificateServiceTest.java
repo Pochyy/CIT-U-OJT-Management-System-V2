@@ -11,13 +11,16 @@ import com.citu.ojt.certificate.repository.CertificateRepository;
 import com.citu.ojt.common.error.ApiException;
 import com.citu.ojt.company.domain.CompanyProfile;
 import com.citu.ojt.company.repository.CompanyProfileRepository;
+import com.citu.ojt.completion.service.CompletionService;
 import com.citu.ojt.notification.service.NotificationService;
+import com.citu.ojt.placement.repository.PlacementRepository;
 import com.citu.ojt.storage.StorageService;
 import com.citu.ojt.student.domain.StudentProfile;
 import com.citu.ojt.student.repository.StudentProfileRepository;
 import com.citu.ojt.user.domain.Role;
 import com.citu.ojt.user.domain.User;
 import com.citu.ojt.user.domain.UserStatus;
+import com.citu.ojt.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,13 +60,19 @@ class CertificateServiceTest {
     @Mock
     private AttendanceRepository attendanceRepository;
     @Mock
+    private PlacementRepository placementRepository;
+    @Mock
     private StudentProfileRepository studentProfileRepository;
     @Mock
     private CompanyProfileRepository companyProfileRepository;
     @Mock
+    private UserRepository userRepository;
+    @Mock
     private StorageService storageService;
     @Mock
     private CertificatePdfService pdfService;
+    @Mock
+    private CompletionService completionService;
     @Mock
     private NotificationService notificationService;
     @Mock
@@ -81,13 +91,17 @@ class CertificateServiceTest {
                 certificateRepository,
                 applicationRepository,
                 attendanceRepository,
+                placementRepository,
                 studentProfileRepository,
                 companyProfileRepository,
+                userRepository,
                 storageService,
                 pdfService,
+                completionService,
                 notificationService,
                 auditService,
-                Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC)
+                Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC),
+                "http://localhost:5174"
         );
 
         companyUser = user(3L, "company@example.com", "Demo", "Company", Role.COMPANY);
@@ -128,10 +142,14 @@ class CertificateServiceTest {
 
         when(companyProfileRepository.findByUser_Id(3L)).thenReturn(Optional.of(company));
         when(studentProfileRepository.findByUser_Id(2L)).thenReturn(Optional.of(student));
+        when(userRepository.getReferenceById(any())).thenReturn(companyUser);
         when(applicationRepository.findWithDetailsById(30L)).thenReturn(Optional.of(application));
         when(applicationRepository.findByInternship_Company_IdAndStatusOrderByAppliedAtDesc(
                 1L, ApplicationStatus.ACCEPTED)).thenReturn(List.of(application));
-        when(certificateRepository.findByApplication_Id(30L)).thenReturn(Optional.empty());
+        when(certificateRepository.findByApplication_IdAndRevokedAtIsNull(30L)).thenReturn(Optional.empty());
+        when(certificateRepository.findFirstByApplication_IdOrderByIssuedAtDesc(30L))
+                .thenReturn(Optional.empty());
+        when(completionService.isSignedOff(30L)).thenReturn(true);
         when(certificateRepository.existsBySerial(any())).thenReturn(false);
         when(certificateRepository.existsByVerificationCode(any())).thenReturn(false);
         when(certificateRepository.save(any(Certificate.class))).thenAnswer(invocation -> {
@@ -141,7 +159,7 @@ class CertificateServiceTest {
         });
         when(attendanceRepository.findByApplication_IdOrderByWorkDateAsc(30L))
                 .thenReturn(List.of(completedSession()));
-        when(pdfService.generate(any(), any(), any(), any(), any(Double.class), any(), any(), any(), any()))
+        when(pdfService.generate(any(), any(), any(), any(), any(Double.class), any(), any(), any(), any(), any()))
                 .thenReturn("%PDF-1.4 certificate".getBytes());
         when(storageService.store(any(), any(), any()))
                 .thenReturn(new StorageService.StoredObject("cert-key.pdf", "checksum", 100L));
@@ -154,6 +172,7 @@ class CertificateServiceTest {
         assertThat(eligible).hasSize(1);
         assertThat(eligible.get(0).eligible()).isTrue();
         assertThat(eligible.get(0).issued()).isFalse();
+        assertThat(eligible.get(0).completionSignedOff()).isTrue();
         assertThat(eligible.get(0).completedHours()).isEqualTo(486.0);
     }
 
@@ -168,6 +187,30 @@ class CertificateServiceTest {
         verify(storageService).store(any(), any(), eq("application/pdf"));
         verify(notificationService).create(
                 eq(2L), eq("CERTIFICATE_ISSUED"), any(), any(), eq("CERTIFICATE"), eq(40L));
+    }
+
+    @Test
+    void bulkIssuesEverySignedOffIntern() {
+        when(applicationRepository.findByStatusOrderByDecidedAtDesc(ApplicationStatus.ACCEPTED))
+                .thenReturn(List.of(application));
+
+        var issued = certificateService.bulkIssueForCoordinator(1L);
+
+        assertThat(issued).hasSize(1);
+        assertThat(issued.get(0).applicationId()).isEqualTo(30L);
+    }
+
+    @Test
+    void linksTheLatestRevokedCertificateWhenIssuingAgain() {
+        Certificate revoked = certificate();
+        revoked.setRevokedAt(LocalDateTime.of(2026, 7, 1, 0, 0));
+        when(certificateRepository.findFirstByApplication_IdOrderByIssuedAtDesc(30L))
+                .thenReturn(Optional.of(revoked));
+
+        var response = certificateService.issue(3L, 30L);
+
+        assertThat(response.revoked()).isFalse();
+        assertThat(response.replacesCertificateId()).isEqualTo(40L);
     }
 
     @Test
@@ -186,7 +229,8 @@ class CertificateServiceTest {
     void blocksDuplicateCertificate() {
         Certificate existing = new Certificate();
         ReflectionTestUtils.setField(existing, "id", 40L);
-        when(certificateRepository.findByApplication_Id(30L)).thenReturn(Optional.of(existing));
+        when(certificateRepository.findByApplication_IdAndRevokedAtIsNull(30L))
+                .thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> certificateService.issue(3L, 30L))
                 .isInstanceOf(ApiException.class)
@@ -202,8 +246,100 @@ class CertificateServiceTest {
         var response = certificateService.verify("ABCDEF1234");
 
         assertThat(response.valid()).isTrue();
+        assertThat(response.revoked()).isFalse();
         assertThat(response.studentNumber()).isEqualTo("2026-0001");
         assertThat(response.companyName()).isEqualTo("Demo Partner Company");
+    }
+
+    @Test
+    void verifiesRevokedCertificateAsInvalid() {
+        Certificate certificate = certificate();
+        certificate.setRevokedAt(LocalDateTime.of(2026, 7, 1, 0, 0));
+        certificate.setRevocationReason("Issued in error");
+        when(certificateRepository.findByVerificationCodeIgnoreCase("ABCDEF1234"))
+                .thenReturn(Optional.of(certificate));
+
+        var response = certificateService.verify("ABCDEF1234");
+
+        assertThat(response.valid()).isFalse();
+        assertThat(response.revoked()).isTrue();
+        assertThat(response.revocationReason()).isEqualTo("Issued in error");
+    }
+
+    @Test
+    void revokesActiveCertificateWithReason() {
+        Certificate certificate = certificate();
+        when(certificateRepository.findById(40L)).thenReturn(Optional.of(certificate));
+
+        var response = certificateService.revoke(40L, "Duplicate issuance", 1L);
+
+        assertThat(response.revoked()).isTrue();
+        assertThat(response.revocationReason()).isEqualTo("Duplicate issuance");
+        assertThat(certificate.getRevokedAt()).isNotNull();
+        verify(notificationService).create(
+                eq(2L), eq("CERTIFICATE_REVOKED"), any(), any(), eq("CERTIFICATE"), eq(40L));
+    }
+
+    @Test
+    void blocksDuplicateRevocation() {
+        Certificate certificate = certificate();
+        certificate.setRevokedAt(LocalDateTime.of(2026, 7, 1, 0, 0));
+        when(certificateRepository.findById(40L)).thenReturn(Optional.of(certificate));
+
+        assertThatThrownBy(() -> certificateService.revoke(40L, "Again", 1L))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo("CERTIFICATE_ALREADY_REVOKED"));
+    }
+
+    @Test
+    void reissuesActiveCertificateAsReplacement() {
+        Certificate certificate = certificate();
+        when(certificateRepository.findById(40L)).thenReturn(Optional.of(certificate));
+
+        var response = certificateService.reissue(40L, "Corrected name", 1L);
+
+        assertThat(response.revoked()).isFalse();
+        assertThat(response.replacesCertificateId()).isEqualTo(40L);
+        verify(storageService, times(1)).store(any(), any(), eq("application/pdf"));
+    }
+
+    @Test
+    void replacesAnAlreadyRevokedCertificate() {
+        Certificate certificate = certificate();
+        certificate.setRevokedAt(LocalDateTime.of(2026, 7, 1, 0, 0));
+        certificate.setRevocationReason("Issued in error");
+        when(certificateRepository.findById(40L)).thenReturn(Optional.of(certificate));
+
+        var response = certificateService.reissue(40L, null, 1L);
+
+        assertThat(response.revoked()).isFalse();
+        assertThat(response.replacesCertificateId()).isEqualTo(40L);
+        verify(storageService, times(1)).store(any(), any(), eq("application/pdf"));
+    }
+
+    @Test
+    void blocksIssueWithoutCompletionSignoff() {
+        when(completionService.isSignedOff(30L)).thenReturn(false);
+
+        assertThatThrownBy(() -> certificateService.issue(3L, 30L))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo("COMPLETION_INCOMPLETE"));
+    }
+
+    @Test
+    void blocksDownloadForRevokedCertificate() {
+        Certificate certificate = certificate();
+        certificate.setRevokedAt(LocalDateTime.of(2026, 7, 1, 0, 0));
+        when(certificateRepository.findById(40L)).thenReturn(Optional.of(certificate));
+
+        assertThatThrownBy(() -> certificateService.download(
+                40L,
+                new com.citu.ojt.security.AuthPrincipal(2L, "student@example.com", Role.STUDENT)))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getCode())
+                        .isEqualTo("CERTIFICATE_REVOKED"));
     }
 
     private Certificate certificate() {

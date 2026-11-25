@@ -66,6 +66,8 @@ export interface CoordinatorCertificateSummary {
   companyName: string
   positionTitle: string
   issuedAt: string
+  revoked: boolean
+  revocationReason: string | null
 }
 
 export interface CoordinatorStudentDetail {

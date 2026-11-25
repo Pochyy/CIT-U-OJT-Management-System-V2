@@ -15,7 +15,9 @@ public record CoordinatorCertificateSummary(
         String studentNumber,
         String companyName,
         String positionTitle,
-        LocalDateTime issuedAt
+        LocalDateTime issuedAt,
+        boolean revoked,
+        String revocationReason
 ) {
 
     public static CoordinatorCertificateSummary from(Certificate certificate) {
@@ -33,7 +35,9 @@ public record CoordinatorCertificateSummary(
                 student.getStudentNumber(),
                 application.getInternship().getCompany().getCompanyName(),
                 application.getInternship().getPositionTitle(),
-                certificate.getIssuedAt()
+                certificate.getIssuedAt(),
+                certificate.getRevokedAt() != null,
+                certificate.getRevocationReason()
         );
     }
 }

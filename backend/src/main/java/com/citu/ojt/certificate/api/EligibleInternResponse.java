@@ -9,6 +9,7 @@ public record EligibleInternResponse(
         double progressPercent,
         boolean eligible,
         boolean issued,
+        boolean completionSignedOff,
         Long certificateId
 ) {
 }

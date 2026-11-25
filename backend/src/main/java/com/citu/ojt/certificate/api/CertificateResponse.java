@@ -14,6 +14,9 @@ public record CertificateResponse(
         String serial,
         String verificationCode,
         LocalDateTime issuedAt,
-        String downloadUrl
+        String downloadUrl,
+        boolean revoked,
+        String revocationReason,
+        Long replacesCertificateId
 ) {
 }

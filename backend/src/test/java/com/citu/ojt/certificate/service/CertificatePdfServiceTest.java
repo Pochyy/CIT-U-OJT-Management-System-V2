@@ -9,8 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CertificatePdfServiceTest {
 
     @Test
-    void generatesPdfDocument() {
-        byte[] pdf = new CertificatePdfService().generate(
+    void generatesPdfDocumentWithQrCode() {
+        byte[] pdf = new CertificatePdfService(new QrCodeService()).generate(
                 "Demo Student",
                 "2026-0001",
                 "Demo Partner Company",
@@ -19,7 +19,8 @@ class CertificatePdfServiceTest {
                 "Demo Company",
                 "June 1, 2026",
                 "CITU-OJT-2026-ABCDEF12",
-                "ABCDEF1234"
+                "ABCDEF1234",
+                "http://localhost:5174/verify-certificate?code=ABCDEF1234"
         );
 
         assertThat(pdf.length).isGreaterThan(500);

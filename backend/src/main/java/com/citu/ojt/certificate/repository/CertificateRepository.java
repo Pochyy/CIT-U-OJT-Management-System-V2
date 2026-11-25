@@ -15,9 +15,11 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
             "application.student.user",
             "application.internship",
             "application.internship.company",
-            "issuedBy"
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
     })
-    Optional<Certificate> findByApplication_Id(Long applicationId);
+    Optional<Certificate> findByApplication_IdAndRevokedAtIsNull(Long applicationId);
 
     @EntityGraph(attributePaths = {
             "application",
@@ -25,7 +27,21 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
             "application.student.user",
             "application.internship",
             "application.internship.company",
-            "issuedBy"
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
+    })
+    Optional<Certificate> findFirstByApplication_IdOrderByIssuedAtDesc(Long applicationId);
+
+    @EntityGraph(attributePaths = {
+            "application",
+            "application.student",
+            "application.student.user",
+            "application.internship",
+            "application.internship.company",
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
     })
     Optional<Certificate> findByVerificationCodeIgnoreCase(String verificationCode);
 
@@ -39,7 +55,9 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
             "application.student.user",
             "application.internship",
             "application.internship.company",
-            "issuedBy"
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
     })
     List<Certificate> findByIssuedBy_IdOrderByIssuedAtDesc(Long userId);
 
@@ -49,7 +67,33 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
             "application.student.user",
             "application.internship",
             "application.internship.company",
-            "issuedBy"
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
     })
     List<Certificate> findByApplication_Student_IdOrderByIssuedAtDesc(Long studentId);
+
+    @EntityGraph(attributePaths = {
+            "application",
+            "application.student",
+            "application.student.user",
+            "application.internship",
+            "application.internship.company",
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
+    })
+    List<Certificate> findByApplication_Internship_Company_IdOrderByIssuedAtDesc(Long companyId);
+
+    @EntityGraph(attributePaths = {
+            "application",
+            "application.student",
+            "application.student.user",
+            "application.internship",
+            "application.internship.company",
+            "issuedBy",
+            "revokedBy",
+            "replacesCertificate"
+    })
+    List<Certificate> findAllByOrderByIssuedAtDesc();
 }

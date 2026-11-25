@@ -152,7 +152,7 @@ test('student attendance exposes leave, timesheets, journals, and DTR', async ({
     .getByRole('navigation', { name: 'Portal navigation' })
     .getByRole('link', { name: 'Attendance', exact: true })
     .click()
-  await expect(page.getByRole('heading', { name: 'Attendance' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Attendance', exact: true })).toBeVisible()
   const noPlacement = page.getByText('No active internship')
   const leaveHeading = page.getByRole('heading', { name: 'Leave requests' })
   await expect(noPlacement.or(leaveHeading).first()).toBeVisible({ timeout: 15_000 })
@@ -201,4 +201,41 @@ test('student dashboard shows the active term and placement', async ({ page }) =
 
   await expect(page.getByRole('heading', { name: 'Term & placement' })).toBeVisible()
   await expect(page.getByText('OJT 2026-2027').first()).toBeVisible()
+})
+
+test('coordinator creates an evaluation template and opens the certificate registry', async ({
+  page,
+}) => {
+  await signIn(page, 'coordinator@citu.edu', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/coordinator$/)
+
+  const navigation = page.getByRole('navigation', { name: 'Portal navigation' })
+  await navigation.getByRole('link', { name: 'Evaluation templates', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Evaluation templates' })).toBeVisible()
+
+  const templateName = `E2E rubric ${Date.now()}`
+  await page.getByLabel('Template name').fill(templateName)
+  await page.getByLabel('Label', { exact: true }).first().fill('Professionalism')
+  await page.getByRole('button', { name: 'Create template' }).click()
+  await expect(page.getByText('Evaluation template created.')).toBeVisible()
+  await expect(page.getByText(templateName).first()).toBeVisible()
+
+  await navigation.getByRole('link', { name: 'Certificate registry', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Certificate registry' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bulk issue all eligible' })).toBeVisible()
+  await expect(page.getByText('Issued certificates')).toBeVisible()
+})
+
+test('company evaluation page loads for the supervisor portal', async ({ page }) => {
+  await signIn(page, 'company@example.com', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/company$/)
+
+  await page
+    .getByRole('navigation', { name: 'Portal navigation' })
+    .getByRole('link', { name: 'Evaluations', exact: true })
+    .click()
+  await expect(page.getByRole('heading', { name: 'Evaluations' })).toBeVisible()
+  const noInterns = page.getByText('No accepted interns')
+  const placementSelect = page.getByLabel('Accepted placement')
+  await expect(noInterns.or(placementSelect).first()).toBeVisible({ timeout: 15_000 })
 })

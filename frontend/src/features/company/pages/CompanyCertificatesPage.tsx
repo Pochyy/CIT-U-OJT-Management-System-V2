@@ -59,7 +59,7 @@ export function CompanyCertificatesPage() {
   return (
     <PortalShell
       title="Certificates"
-      description="Issue completion certificates only after an accepted intern reaches the required OJT hours. Every certificate is serialized and verifiable."
+      description="Issue completion certificates after the coordinator signs off the completion checklist and the intern reaches the required OJT hours."
     >
       <div className="space-y-5">
         {error ? <Alert tone="error">{error}</Alert> : null}
@@ -102,20 +102,24 @@ export function CompanyCertificatesPage() {
                   )}
                 </div>
 
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                      {intern.completedHours} / {intern.requiredHours} hours
-                    </span>
-                    <span className="font-semibold text-slate-700">{intern.progressPercent}%</span>
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span>
+                        {intern.completedHours} / {intern.requiredHours} hours
+                      </span>
+                      <span className="font-semibold text-slate-700">{intern.progressPercent}%</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-brand-700"
+                        style={{ width: `${Math.min(100, intern.progressPercent)}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">
+                      Completion checklist:{' '}
+                      {intern.completionSignedOff ? 'signed off' : 'awaiting coordinator sign-off'}
+                    </p>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-brand-700"
-                      style={{ width: `${Math.min(100, intern.progressPercent)}%` }}
-                    />
-                  </div>
-                </div>
 
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   {intern.issued ? (
@@ -139,7 +143,11 @@ export function CompanyCertificatesPage() {
                       onClick={() => issueMutation.mutate(intern.applicationId)}
                     >
                       <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                      {intern.eligible ? 'Issue certificate' : 'Hours incomplete'}
+                      {intern.eligible
+                        ? 'Issue certificate'
+                        : intern.completionSignedOff
+                          ? 'Hours incomplete'
+                          : 'Completion pending'}
                     </Button>
                   )}
                 </div>

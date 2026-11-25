@@ -2,6 +2,7 @@ import { Download } from 'lucide-react'
 
 import type { Certificate } from '@/features/certificates/types'
 import { formatDate } from '@/shared/lib/format'
+import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 
@@ -20,15 +21,22 @@ export function CertificateCard({
           <p className="mt-0.5 text-sm text-slate-500">
             {certificate.positionTitle} · {certificate.companyName}
           </p>
+          {certificate.revoked ? (
+            <Badge tone="danger" className="mt-2">
+              Revoked{certificate.revocationReason ? `: ${certificate.revocationReason}` : ''}
+            </Badge>
+          ) : null}
         </div>
-        <Button
-          variant="secondary"
-          className="px-3 py-2 text-xs"
-          onClick={() => onDownload(certificate.downloadUrl)}
-        >
-          <Download className="size-3.5" aria-hidden="true" />
-          Download PDF
-        </Button>
+        {!certificate.revoked ? (
+          <Button
+            variant="secondary"
+            className="px-3 py-2 text-xs"
+            onClick={() => onDownload(certificate.downloadUrl)}
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download PDF
+          </Button>
+        ) : null}
       </div>
 
       <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2">

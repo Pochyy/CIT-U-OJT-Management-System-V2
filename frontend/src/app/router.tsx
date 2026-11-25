@@ -63,6 +63,26 @@ const CoordinatorTermsPage = lazy(() =>
     default: module.CoordinatorTermsPage,
   })),
 )
+const CoordinatorEvaluationTemplatesPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorEvaluationTemplatesPage').then((module) => ({
+    default: module.CoordinatorEvaluationTemplatesPage,
+  })),
+)
+const CoordinatorCertificatesPage = lazy(() =>
+  import('@/features/coordinator/pages/CoordinatorCertificatesPage').then((module) => ({
+    default: module.CoordinatorCertificatesPage,
+  })),
+)
+const CompanyEvaluationsPage = lazy(() =>
+  import('@/features/company/pages/CompanyEvaluationsPage').then((module) => ({
+    default: module.CompanyEvaluationsPage,
+  })),
+)
+const StudentEvaluationsPage = lazy(() =>
+  import('@/features/student/pages/StudentEvaluationsPage').then((module) => ({
+    default: module.StudentEvaluationsPage,
+  })),
+)
 const CompanySupervisorsPage = lazy(() =>
   import('@/features/company/pages/CompanySupervisorsPage').then((module) => ({
     default: module.CompanySupervisorsPage,
@@ -310,6 +330,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/student/evaluations',
+            element: (
+              <RoleRoute allow="STUDENT">
+                <StudentEvaluationsPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/company',
             element: (
               <RoleRoute allow="COMPANY">
@@ -406,6 +434,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/company/evaluations',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <CompanyEvaluationsPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/company/messages',
             element: (
               <RoleRoute allow="COMPANY">
@@ -498,6 +534,22 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allow="COORDINATOR">
                 <CoordinatorProgressPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/evaluation-templates',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorEvaluationTemplatesPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/coordinator/certificates',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <CoordinatorCertificatesPage />
               </RoleRoute>
             ),
           },

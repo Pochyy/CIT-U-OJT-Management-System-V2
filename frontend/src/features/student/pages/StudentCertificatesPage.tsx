@@ -50,7 +50,7 @@ export function StudentCertificatesPage() {
           <EmptyState
             icon={Award}
             title="No certificates yet"
-            description="Your company can issue a certificate after your OJT hours are complete."
+            description="Your coordinator can issue a certificate after the completion checklist is signed off and your OJT hours are complete."
           />
         ) : null}
 

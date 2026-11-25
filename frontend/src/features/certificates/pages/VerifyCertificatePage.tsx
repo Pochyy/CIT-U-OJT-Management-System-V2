@@ -91,8 +91,20 @@ export function VerifyCertificatePage() {
       ) : null}
 
       {result ? (
-        <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
-          <div className="flex items-center gap-2 text-emerald-800">
+        <div
+          className={
+            result.valid
+              ? 'mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-5'
+              : 'mt-5 rounded-xl border border-red-200 bg-red-50 p-5'
+          }
+        >
+          <div
+            className={
+              result.valid
+                ? 'flex items-center gap-2 text-emerald-800'
+                : 'flex items-center gap-2 text-red-800'
+            }
+          >
             {result.valid ? (
               <ShieldCheck className="size-5" aria-hidden="true" />
             ) : (
@@ -100,39 +112,59 @@ export function VerifyCertificatePage() {
             )}
             <p className="font-bold">{result.valid ? 'Valid certificate' : 'Certificate revoked'}</p>
           </div>
-          <dl className="mt-4 space-y-2 text-sm text-emerald-900">
+          <dl
+            className={
+              result.valid
+                ? 'mt-4 space-y-2 text-sm text-emerald-900'
+                : 'mt-4 space-y-2 text-sm text-red-900'
+            }
+          >
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Student</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Student</dt>
               <dd className="font-semibold">{result.studentName}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Student number</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Student number</dt>
               <dd className="font-semibold">{result.studentNumber}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Company</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Company</dt>
               <dd className="font-semibold">{result.companyName}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Position</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Position</dt>
               <dd className="font-semibold">{result.positionTitle}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Hours</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Hours</dt>
               <dd className="font-semibold">{result.completedHours}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Issued</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Issued</dt>
               <dd className="font-semibold">{formatDate(result.issuedAt)}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-emerald-700">Serial</dt>
+              <dt className={result.valid ? 'text-emerald-700' : 'text-red-700'}>Serial</dt>
               <dd className="font-mono text-xs font-semibold">{result.serial}</dd>
             </div>
+            {result.revoked && result.revocationReason ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-red-700">Revocation reason</dt>
+                <dd className="text-right font-semibold">{result.revocationReason}</dd>
+              </div>
+            ) : null}
           </dl>
-          <p className="mt-4 flex items-center gap-2 text-xs text-emerald-700">
+          <p
+            className={
+              result.valid
+                ? 'mt-4 flex items-center gap-2 text-xs text-emerald-700'
+                : 'mt-4 flex items-center gap-2 text-xs text-red-700'
+            }
+          >
             <Award className="size-3.5" aria-hidden="true" />
-            Verified against the CIT-U OJT certificate registry.
+            {result.valid
+              ? 'Verified against the CIT-U OJT certificate registry.'
+              : 'This certificate is no longer valid. Contact the CIT-U OJT office for a replacement.'}
           </p>
         </div>
       ) : null}

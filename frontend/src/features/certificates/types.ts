@@ -11,6 +11,9 @@ export interface Certificate {
   verificationCode: string
   issuedAt: string
   downloadUrl: string
+  revoked: boolean
+  revocationReason: string | null
+  replacesCertificateId: number | null
 }
 
 export interface EligibleIntern {
@@ -22,5 +25,6 @@ export interface EligibleIntern {
   progressPercent: number
   eligible: boolean
   issued: boolean
+  completionSignedOff: boolean
   certificateId: number | null
 }

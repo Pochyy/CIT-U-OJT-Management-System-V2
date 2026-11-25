@@ -10,6 +10,8 @@ public record CertificateVerificationResponse(
         String positionTitle,
         double completedHours,
         LocalDateTime issuedAt,
-        boolean valid
+        boolean valid,
+        boolean revoked,
+        String revocationReason
 ) {
 }

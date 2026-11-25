@@ -11,8 +11,10 @@ import {
   updateCoordinatorStudentStatus,
 } from '@/features/coordinator/api'
 import { AccountStatusBadge, VerificationBadge } from '@/features/coordinator/components/StatusBadges'
+import { CoordinatorCompletionPanel } from '@/features/completion/components/CoordinatorCompletionPanel'
 import { PortalShell } from '@/features/dashboard/PortalShell'
 import { downloadDocument } from '@/features/documents/api'
+import { CoordinatorEvaluationPanel } from '@/features/evaluations/components/CoordinatorEvaluationPanel'
 import { enrollStudent, getTerms } from '@/features/terms/api'
 import { formatDate, formatDateTime } from '@/shared/lib/format'
 import { Alert } from '@/shared/ui/Alert'
@@ -463,6 +465,12 @@ export function CoordinatorStudentDetailPage() {
               )}
             </Card>
 
+            {progress ? (
+              <CoordinatorEvaluationPanel applicationId={progress.applicationId} />
+            ) : null}
+
+            {progress ? <CoordinatorCompletionPanel studentId={studentId} /> : null}
+
             <Card>
               <h2 className="text-lg font-bold text-slate-900">Certificates</h2>
               {data.certificates.length === 0 ? (
@@ -482,7 +490,14 @@ export function CoordinatorStudentDetailPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge tone="success">{certificate.verificationCode}</Badge>
+                        {certificate.revoked ? (
+                          <Badge tone="danger">
+                            Revoked
+                            {certificate.revocationReason ? `: ${certificate.revocationReason}` : ''}
+                          </Badge>
+                        ) : (
+                          <Badge tone="success">{certificate.verificationCode}</Badge>
+                        )}
                         <Link
                           to={`/verify-certificate?code=${certificate.verificationCode}`}
                           className="text-xs font-semibold text-brand-800 hover:text-brand-600"
