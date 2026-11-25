@@ -172,13 +172,13 @@ test('company opens leave, timesheet, and journal review pages', async ({ page }
 
   const navigation = page.getByRole('navigation', { name: 'Portal navigation' })
   await navigation.getByRole('link', { name: 'Leave requests', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Leave requests' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Leave requests', exact: true })).toBeVisible()
 
   await navigation.getByRole('link', { name: 'Timesheets', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Timesheets' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Timesheets', exact: true })).toBeVisible()
 
   await navigation.getByRole('link', { name: 'Journals', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Weekly journals' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Weekly journals', exact: true })).toBeVisible()
 })
 
 test('company opens supervisors and OJT placements', async ({ page }) => {
