@@ -39,6 +39,7 @@ public record AppProperties(
             String coordinatorEmail,
             String coordinatorPassword,
             String studentNumber,
+            String studentEmail,
             String studentPassword,
             String companyEmail,
             String companyPassword

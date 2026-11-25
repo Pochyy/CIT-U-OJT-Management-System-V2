@@ -39,6 +39,8 @@ public class RegistrationService {
     private final CoordinatorProfileRepository coordinatorProfileRepository;
     private final CoordinatorInviteRepository coordinatorInviteRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordPolicy passwordPolicy;
+    private final AccountRecoveryService accountRecoveryService;
     private final AuditService auditService;
     private final Clock clock;
 
@@ -49,6 +51,8 @@ public class RegistrationService {
             CoordinatorProfileRepository coordinatorProfileRepository,
             CoordinatorInviteRepository coordinatorInviteRepository,
             PasswordEncoder passwordEncoder,
+            PasswordPolicy passwordPolicy,
+            AccountRecoveryService accountRecoveryService,
             AuditService auditService,
             Clock clock
     ) {
@@ -58,6 +62,8 @@ public class RegistrationService {
         this.coordinatorProfileRepository = coordinatorProfileRepository;
         this.coordinatorInviteRepository = coordinatorInviteRepository;
         this.passwordEncoder = passwordEncoder;
+        this.passwordPolicy = passwordPolicy;
+        this.accountRecoveryService = accountRecoveryService;
         this.auditService = auditService;
         this.clock = clock;
     }
@@ -65,13 +71,20 @@ public class RegistrationService {
     @Transactional
     public UserSummary registerStudent(RegisterStudentRequest request) {
         requireMatchingPasswords(request.password(), request.confirmPassword());
+        passwordPolicy.validate(request.password());
 
         String studentNumber = request.studentNumber().trim();
         if (studentProfileRepository.existsByStudentNumber(studentNumber)) {
             throw conflict("This Student ID is already registered.");
         }
 
+        String email = normalizeOptionalEmail(request.email());
+        if (email != null && userRepository.existsByEmailIgnoreCase(email)) {
+            throw conflict("This email is already registered.");
+        }
+
         User user = new User();
+        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setRole(Role.STUDENT);
         user.setStatus(UserStatus.PENDING_VERIFICATION);
@@ -89,6 +102,10 @@ public class RegistrationService {
         student.setVerificationStatus("PENDING");
         studentProfileRepository.save(student);
 
+        if (email != null) {
+            accountRecoveryService.sendVerification(user);
+        }
+
         auditService.record(null, "REGISTER_STUDENT", "USER", user.getId(), null,
                 Map.of("role", "STUDENT", "studentNumber", studentNumber));
 
@@ -98,6 +115,7 @@ public class RegistrationService {
     @Transactional
     public UserSummary registerCompany(RegisterCompanyRequest request) {
         requireMatchingPasswords(request.password(), request.confirmPassword());
+        passwordPolicy.validate(request.password());
 
         String email = normalizeEmail(request.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
@@ -121,6 +139,8 @@ public class RegistrationService {
         company.setVerificationStatus("PENDING");
         company = companyProfileRepository.save(company);
 
+        accountRecoveryService.sendVerification(user);
+
         auditService.record(null, "REGISTER_COMPANY", "USER", user.getId(), null,
                 Map.of("role", "COMPANY", "companyName", company.getCompanyName()));
 
@@ -130,6 +150,7 @@ public class RegistrationService {
     @Transactional
     public UserSummary registerCoordinator(RegisterCoordinatorRequest request) {
         requireMatchingPasswords(request.password(), request.confirmPassword());
+        passwordPolicy.validate(request.password());
 
         CoordinatorInvite invite = coordinatorInviteRepository
                 .findByTokenHash(Tokens.sha256(request.inviteToken().trim()))
@@ -154,6 +175,7 @@ public class RegistrationService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setRole(Role.COORDINATOR);
         user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerifiedAt(now);
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
         user = userRepository.save(user);
@@ -201,6 +223,13 @@ public class RegistrationService {
 
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ENGLISH);
+    }
+
+    private String normalizeOptionalEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return normalizeEmail(email);
     }
 
     private String valueOrDefault(String value, String fallback) {

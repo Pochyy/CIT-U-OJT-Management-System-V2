@@ -7,6 +7,7 @@ import com.citu.ojt.user.domain.User;
 public record UserSummary(
         Long id,
         String email,
+        boolean emailVerified,
         String firstName,
         String lastName,
         String role,
@@ -19,6 +20,7 @@ public record UserSummary(
         return new UserSummary(
                 user.getId(),
                 user.getEmail(),
+                user.getEmailVerifiedAt() != null,
                 user.getFirstName(),
                 user.getLastName(),
                 user.getRole().name(),

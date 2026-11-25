@@ -10,6 +10,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  MailWarning,
   MessagesSquare,
   Megaphone,
   ShieldCheck,
@@ -18,11 +19,12 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/auth-context'
 import { cn } from '@/shared/lib/cn'
 import type { Role } from '@/shared/types/api'
+import { Alert } from '@/shared/ui/Alert'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 
@@ -35,7 +37,7 @@ interface NavItem {
 const NAVIGATION: Record<Role, NavItem[]> = {
   STUDENT: [
     { label: 'Dashboard', icon: LayoutDashboard, to: '/student' },
-    { label: 'Profile', icon: UserRound },
+    { label: 'Profile', icon: UserRound, to: '/student/profile' },
     { label: 'Opportunities', icon: BriefcaseBusiness, to: '/student/opportunities' },
     { label: 'My applications', icon: FileText, to: '/student/applications' },
     { label: 'Requirements', icon: ClipboardCheck, to: '/student/requirements' },
@@ -44,10 +46,11 @@ const NAVIGATION: Record<Role, NavItem[]> = {
     { label: 'Announcements', icon: Megaphone, to: '/student/announcements' },
     { label: 'Notifications', icon: Bell, to: '/student/notifications' },
     { label: 'Certificates', icon: Award, to: '/student/certificates' },
+    { label: 'Security', icon: ShieldCheck, to: '/settings' },
   ],
   COMPANY: [
     { label: 'Dashboard', icon: LayoutDashboard, to: '/company' },
-    { label: 'Company profile', icon: Building2 },
+    { label: 'Company profile', icon: Building2, to: '/company/profile' },
     { label: 'Verification', icon: ShieldCheck, to: '/company/verification' },
     { label: 'Internship postings', icon: BriefcaseBusiness, to: '/company/postings' },
     { label: 'Applicants', icon: Users, to: '/company/applicants' },
@@ -55,17 +58,23 @@ const NAVIGATION: Record<Role, NavItem[]> = {
     { label: 'Messages', icon: MessagesSquare, to: '/company/messages' },
     { label: 'Announcements', icon: Megaphone, to: '/company/announcements' },
     { label: 'Notifications', icon: Bell, to: '/company/notifications' },
+    { label: 'Security', icon: ShieldCheck, to: '/settings' },
   ],
   COORDINATOR: [
     { label: 'Dashboard', icon: LayoutDashboard, to: '/coordinator' },
+    { label: 'Profile', icon: UserRound, to: '/coordinator/profile' },
     { label: 'Verification queue', icon: ShieldCheck, to: '/coordinator/verification' },
     { label: 'Students', icon: Users },
     { label: 'Companies', icon: Building2 },
     { label: 'Progress monitoring', icon: BarChart3, to: '/coordinator/progress' },
     { label: 'Announcements', icon: Megaphone, to: '/coordinator/announcements' },
     { label: 'Messages', icon: MessagesSquare, to: '/coordinator/messages' },
+    { label: 'Security', icon: ShieldCheck, to: '/settings' },
   ],
-  ADMIN: [{ label: 'Dashboard', icon: LayoutDashboard, to: '/coordinator' }],
+  ADMIN: [
+    { label: 'Dashboard', icon: LayoutDashboard, to: '/coordinator' },
+    { label: 'Security', icon: ShieldCheck, to: '/settings' },
+  ],
 }
 
 function initials(firstName: string | null, lastName: string | null, email: string | null): string {
@@ -199,6 +208,21 @@ export function PortalShell({
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
+          {!user.emailVerified ? (
+            <Alert tone="info" className="mb-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <MailWarning className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Your email is not verified.{' '}
+                  <Link to="/settings" className="font-semibold underline">
+                    Verify it from Security
+                  </Link>{' '}
+                  so you can recover your account.
+                </span>
+              </div>
+            </Alert>
+          ) : null}
+
           <div className="mb-8">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {title}

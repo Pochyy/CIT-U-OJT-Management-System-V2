@@ -3,6 +3,7 @@ import type { AuthUser } from '@/shared/types/api'
 
 export interface RegisterStudentInput {
   studentNumber: string
+  email?: string
   firstName: string
   lastName: string
   password: string
@@ -66,6 +67,38 @@ export function registerCoordinator(input: RegisterCoordinatorInput): Promise<Au
 
 export function validateCoordinatorInvite(token: string): Promise<CoordinatorInviteDetails> {
   return apiFetch<CoordinatorInviteDetails>(`/auth/invites/${encodeURIComponent(token)}`, {
+    auth: false,
+  })
+}
+
+export function forgotPassword(email: string): Promise<void> {
+  return apiFetch<void>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+    auth: false,
+  })
+}
+
+export function resetPassword(token: string, newPassword: string): Promise<void> {
+  return apiFetch<void>('/auth/reset-password', {
+    method: 'POST',
+    body: { token, newPassword },
+    auth: false,
+  })
+}
+
+export function verifyEmail(token: string): Promise<void> {
+  return apiFetch<void>('/auth/verify-email', {
+    method: 'POST',
+    body: { token },
+    auth: false,
+  })
+}
+
+export function resendVerification(email: string): Promise<void> {
+  return apiFetch<void>('/auth/verify-email/resend', {
+    method: 'POST',
+    body: { email },
     auth: false,
   })
 }

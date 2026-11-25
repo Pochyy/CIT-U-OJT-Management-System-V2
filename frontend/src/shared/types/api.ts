@@ -3,6 +3,7 @@ export type Role = 'STUDENT' | 'COMPANY' | 'COORDINATOR' | 'ADMIN'
 export interface AuthUser {
   id: number
   email: string | null
+  emailVerified: boolean
   firstName: string | null
   lastName: string | null
   role: Role

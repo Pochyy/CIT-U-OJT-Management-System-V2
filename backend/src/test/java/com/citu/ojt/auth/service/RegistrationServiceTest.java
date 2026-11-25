@@ -37,6 +37,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -56,6 +57,10 @@ class RegistrationServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
+    private PasswordPolicy passwordPolicy;
+    @Mock
+    private AccountRecoveryService accountRecoveryService;
+    @Mock
     private AuditService auditService;
 
     private RegistrationService registrationService;
@@ -69,6 +74,8 @@ class RegistrationServiceTest {
                 coordinatorProfileRepository,
                 coordinatorInviteRepository,
                 passwordEncoder,
+                passwordPolicy,
+                accountRecoveryService,
                 auditService,
                 Clock.fixed(Instant.parse("2026-02-01T00:00:00Z"), ZoneOffset.UTC)
         );
@@ -98,12 +105,26 @@ class RegistrationServiceTest {
         when(studentProfileRepository.existsByStudentNumber("2026-9999")).thenReturn(false);
 
         var summary = registrationService.registerStudent(new RegisterStudentRequest(
-                " 2026-9999 ", "Demo", "Student", "password123", "password123",
-                "BSIT", 4, "CCS", "+63 900 000 0000"));
+                " 2026-9999 ", "student9999@citu.edu", "Demo", "Student",
+                "Password123!", "Password123!", "BSIT", 4, "CCS", "+63 900 000 0000"));
 
         assertThat(summary.role()).isEqualTo("STUDENT");
         assertThat(summary.studentNumber()).isEqualTo("2026-9999");
+        assertThat(summary.email()).isEqualTo("student9999@citu.edu");
+        assertThat(summary.emailVerified()).isFalse();
         assertThat(summary.status()).isEqualTo("PENDING_VERIFICATION");
+        verify(accountRecoveryService).sendVerification(any(User.class));
+    }
+
+    @Test
+    void rejectsDuplicateStudentEmail() {
+        when(userRepository.existsByEmailIgnoreCase("student9999@citu.edu")).thenReturn(true);
+
+        assertThatThrownBy(() -> registrationService.registerStudent(new RegisterStudentRequest(
+                "2026-9999", "student9999@citu.edu", "Demo", "Student",
+                "Password123!", "Password123!", null, null, null, null)))
+                .isInstanceOf(ApiException.class)
+                .satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.CONFLICT));
     }
 
     @Test
@@ -111,7 +132,7 @@ class RegistrationServiceTest {
         when(studentProfileRepository.existsByStudentNumber("2026-9999")).thenReturn(true);
 
         assertThatThrownBy(() -> registrationService.registerStudent(new RegisterStudentRequest(
-                "2026-9999", "Demo", "Student", "password123", "password123",
+                "2026-9999", null, "Demo", "Student", "Password123!", "Password123!",
                 null, null, null, null)))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.CONFLICT));
@@ -120,7 +141,7 @@ class RegistrationServiceTest {
     @Test
     void rejectsPasswordMismatch() {
         assertThatThrownBy(() -> registrationService.registerStudent(new RegisterStudentRequest(
-                "2026-9999", "Demo", "Student", "password123", "different123",
+                "2026-9999", null, "Demo", "Student", "Password123!", "different123",
                 null, null, null, null)))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> assertThat(((ApiException) ex).getCode()).isEqualTo("PASSWORD_MISMATCH"));
@@ -132,11 +153,13 @@ class RegistrationServiceTest {
 
         var summary = registrationService.registerCompany(new RegisterCompanyRequest(
                 "Acme Philippines", "HR@Acme.com", "Ana", "Cruz",
-                "password123", "password123", "+63 32 000 0000", "Cebu City"));
+                "Password123!", "Password123!", "+63 32 000 0000", "Cebu City"));
 
         assertThat(summary.role()).isEqualTo("COMPANY");
         assertThat(summary.companyId()).isEqualTo(7L);
+        assertThat(summary.email()).isEqualTo("hr@acme.com");
         assertThat(summary.status()).isEqualTo("PENDING_VERIFICATION");
+        verify(accountRecoveryService).sendVerification(any(User.class));
     }
 
     @Test
@@ -151,11 +174,12 @@ class RegistrationServiceTest {
         when(userRepository.existsByEmailIgnoreCase("new.coordinator@citu.edu")).thenReturn(false);
 
         var summary = registrationService.registerCoordinator(new RegisterCoordinatorRequest(
-                "invite-token", "New", "Coordinator", "password123", "password123",
+                "invite-token", "New", "Coordinator", "Password123!", "Password123!",
                 "CCS", "BSIT", "COORD-2"));
 
         assertThat(summary.role()).isEqualTo("COORDINATOR");
         assertThat(summary.status()).isEqualTo("ACTIVE");
+        assertThat(summary.emailVerified()).isTrue();
         assertThat(invite.getUsedAt()).isNotNull();
         assertThat(invite.getUsedBy()).isNotNull();
     }
@@ -171,7 +195,7 @@ class RegistrationServiceTest {
                 .thenReturn(Optional.of(invite));
 
         assertThatThrownBy(() -> registrationService.registerCoordinator(new RegisterCoordinatorRequest(
-                "invite-token", "New", "Coordinator", "password123", "password123",
+                "invite-token", "New", "Coordinator", "Password123!", "Password123!",
                 null, null, null)))
                 .isInstanceOf(ApiException.class)
                 .satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.GONE));

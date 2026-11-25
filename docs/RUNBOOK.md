@@ -37,16 +37,27 @@ Port 5174 is used because 5173 is often occupied by another local app. Change `f
 | Role | Login | Password |
 |---|---|---|
 | Coordinator | `coordinator@citu.edu` | `ChangeMe123!` |
-| Student | `2026-0001` | `ChangeMe123!` |
+| Student | `2026-0001` or `student2026@citu.edu` | `ChangeMe123!` |
 | Company | `company@example.com` | `ChangeMe123!` |
 
-Seeding is idempotent and disabled in the `prod` profile. Change these values through environment variables for shared environments.
+Seeding is idempotent and disabled in the `prod` profile. Change these values through environment variables for shared environments. On startup the dev seeder also backfills the demo student's email if the local row predates Phase 7.
+
+## Account recovery in development
+
+Email delivery is disabled by default (`APP_MAIL_ENABLED=false`). In the `dev` profile, the API logs the verification and reset links instead of sending them:
+
+```text
+DEV email to student2026@citu.edu | Reset your CIT-U OJT password | ...
+http://localhost:5174/reset-password?token=...
+```
+
+Copy the link into the browser to complete the flow. Links expire after 30 minutes (reset) or 24 hours (verification) and can only be used once. Set `APP_FRONTEND_URL` if the frontend is not on `http://localhost:5174`.
 
 ## Database and migrations
 
 - Flyway owns the schema (`backend/src/main/resources/db/migration`).
 - `spring.jpa.hibernate.ddl-auto=validate`; never switch to `update` in a deployed environment.
-- Migrations: V1 baseline, V2 document types, V3 student verification/invites, V4 internships, V5 messaging/announcements sizes.
+- Migrations: V1 baseline, V2 document types, V3 student verification/invites, V4 internships, V5 messaging/announcements sizes, V6 account lifecycle.
 - Backup: `mysqldump --single-transaction ojt_v2 > ojt_v2.sql`
 - Restore: `mysql ojt_v2 < ojt_v2.sql`
 
@@ -66,7 +77,7 @@ cd ../frontend
 npm run test:e2e      # requires backend + MySQL + Playwright Chromium
 ```
 
-`AuthFlowIntegrationTest` is skipped when Docker is unavailable (`@Testcontainers(disabledWithoutDocker = true)`).
+`AuthFlowIntegrationTest` is skipped when Docker is unavailable (`@Testcontainers(disabledWithoutDocker = true)`). The Playwright suite covers authentication, role guards, profile editing, session revocation, company/coordinator profiles, and the forgot-password screen.
 
 ## Full Docker stack
 
@@ -94,15 +105,19 @@ Note: the Compose stack runs the `dev` Spring profile for seeded demo access. Us
 | `Table 'flyway_schema_history' already exists` | Do not mix manual schema creation with Flyway on the same database. |
 | Windows `mvn verify` cannot rename the jar | Stop the running API first; Windows locks the jar. |
 | Login returns 429 | Five failed attempts in 15 minutes for that IP + identifier; wait for the window. |
+| Password reset/verification link returns 400 | The token was already used or expired; request a new link. |
+| No reset/verification email arrives | With mail disabled in dev, read the `DEV email` / `token=` lines in the API log; otherwise configure `SPRING_MAIL_*`. |
+| Student has no email | Sign in and add one from Profile; students without an email cannot self-service a reset. |
 | CORS error | The frontend origin must be in `APP_CORS_ALLOWED_ORIGINS`. |
 | E2E cannot connect | Start the backend and MySQL; `npm run test:e2e` starts Vite automatically. |
 
 ## Production notes
 
 - Set `SPRING_PROFILES_ACTIVE=prod`.
-- Required: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `APP_JWT_SECRET`, `APP_CORS_ALLOWED_ORIGINS`.
+- Required: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `APP_JWT_SECRET`, `APP_CORS_ALLOWED_ORIGINS`, `APP_FRONTEND_URL`.
 - `APP_SEED_ENABLED` must be false.
 - Set `APP_STORAGE_PROVIDER=s3` and private bucket settings.
-- Enable email only after configuring `SPRING_MAIL_*`.
+- Enable email only after configuring `SPRING_MAIL_*`; reset and verification links use `APP_FRONTEND_URL`.
+- Email verification is currently a prompt, not a login gate. Enforce it only after every production account has a deliverable email address.
 - Terminate TLS at the proxy; cookies are `Secure` in prod.
 - Keep `/actuator/health` available to the load balancer; do not expose other actuator endpoints publicly.

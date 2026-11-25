@@ -8,6 +8,31 @@ const LoginPage = lazy(() =>
 const RegisterPage = lazy(() =>
   import('@/features/auth/pages/RegisterPage').then((module) => ({ default: module.RegisterPage })),
 )
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ForgotPasswordPage').then((module) => ({
+    default: module.ForgotPasswordPage,
+  })),
+)
+const ResetPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ResetPasswordPage').then((module) => ({
+    default: module.ResetPasswordPage,
+  })),
+)
+const VerifyEmailPage = lazy(() =>
+  import('@/features/auth/pages/VerifyEmailPage').then((module) => ({
+    default: module.VerifyEmailPage,
+  })),
+)
+const ProfilePage = lazy(() =>
+  import('@/features/account/pages/ProfilePage').then((module) => ({
+    default: module.ProfilePage,
+  })),
+)
+const SecurityPage = lazy(() =>
+  import('@/features/account/pages/SecurityPage').then((module) => ({
+    default: module.SecurityPage,
+  })),
+)
 const AnnouncementsPage = lazy(() =>
   import('@/features/announcements/pages/AnnouncementsPage').then((module) => ({
     default: module.AnnouncementsPage,
@@ -123,6 +148,18 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
+  },
+  {
+    path: '/verify-email',
+    element: <VerifyEmailPage />,
+  },
+  {
     element: <ProtectedRoute />,
     children: [
       {
@@ -133,6 +170,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allow="STUDENT">
                 <StudentDashboard />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: '/student/profile',
+            element: (
+              <RoleRoute allow="STUDENT">
+                <ProfilePage />
               </RoleRoute>
             ),
           },
@@ -209,6 +254,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/company/profile',
+            element: (
+              <RoleRoute allow="COMPANY">
+                <ProfilePage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/company/verification',
             element: (
               <RoleRoute allow="COMPANY">
@@ -273,6 +326,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/coordinator/profile',
+            element: (
+              <RoleRoute allow="COORDINATOR">
+                <ProfilePage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: '/coordinator/verification',
             element: (
               <RoleRoute allow="COORDINATOR">
@@ -303,6 +364,10 @@ export const router = createBrowserRouter([
                 <AnnouncementsPage />
               </RoleRoute>
             ),
+          },
+          {
+            path: '/settings',
+            element: <SecurityPage />,
           },
         ],
       },

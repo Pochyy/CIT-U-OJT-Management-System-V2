@@ -108,19 +108,88 @@ class AuthFlowIntegrationTest {
         assertThat(revokedFamily.statusCode()).isEqualTo(401);
     }
 
+    @Test
+    void profileAndSessionManagement() throws Exception {
+        HttpResponse<String> login = post("/api/v1/auth/login", """
+                {"login":"it-coordinator@citu.edu","password":"Password123!"}
+                """, null);
+        assertThat(login.statusCode()).isEqualTo(200);
+        String accessToken = jsonMapper.readTree(login.body()).get("accessToken").asText();
+        String refreshCookie = login.headers().firstValue("set-cookie")
+                .map(value -> value.split(";", 2)[0])
+                .orElseThrow();
+
+        HttpResponse<String> profile = get("/api/v1/profile", accessToken);
+        assertThat(profile.statusCode()).isEqualTo(200);
+        assertThat(jsonMapper.readTree(profile.body()).get("role").asText()).isEqualTo("COORDINATOR");
+
+        HttpResponse<String> updated = put("/api/v1/profile", """
+                {"firstName":"Integration","lastName":"Lead"}
+                """, accessToken);
+        assertThat(updated.statusCode()).isEqualTo(200);
+        assertThat(jsonMapper.readTree(updated.body()).get("lastName").asText()).isEqualTo("Lead");
+
+        HttpResponse<String> sessions = getWithCookie("/api/v1/auth/sessions", accessToken, refreshCookie);
+        assertThat(sessions.statusCode()).isEqualTo(200);
+        assertThat(sessions.body()).contains("\"current\":true");
+
+        HttpResponse<String> revokedOthers = postWithAuth(
+                "/api/v1/auth/sessions/revoke-others", "", accessToken, refreshCookie);
+        assertThat(revokedOthers.statusCode()).isEqualTo(204);
+
+        HttpResponse<String> revokedAll = postWithAuth(
+                "/api/v1/auth/sessions/revoke-all", "", accessToken, refreshCookie);
+        assertThat(revokedAll.statusCode()).isEqualTo(204);
+
+        HttpResponse<String> afterRevoke = post("/api/v1/auth/refresh", "", refreshCookie);
+        assertThat(afterRevoke.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void profileRequiresAuthentication() throws Exception {
+        HttpResponse<String> response = get("/api/v1/profile", "");
+        assertThat(response.statusCode()).isEqualTo(401);
+    }
+
     private HttpResponse<String> post(String path, String body, String cookie) throws Exception {
+        return postWithAuth(path, body, null, cookie);
+    }
+
+    private HttpResponse<String> postWithAuth(String path, String body, String accessToken, String cookie)
+            throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (accessToken != null && !accessToken.isBlank()) {
+            builder.header("Authorization", "Bearer " + accessToken);
+        }
         if (cookie != null) {
             builder.header("Cookie", cookie);
         }
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> put(String path, String body, String accessToken) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + accessToken)
+                .PUT(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> get(String path, String accessToken) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        if (accessToken != null && !accessToken.isBlank()) {
+            builder.header("Authorization", "Bearer " + accessToken);
+        }
+        return http.send(builder.GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getWithCookie(String path, String accessToken, String cookie) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Authorization", "Bearer " + accessToken)
+                .header("Cookie", cookie)
                 .GET()
                 .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());

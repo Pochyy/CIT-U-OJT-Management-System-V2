@@ -22,7 +22,7 @@ class JwtServiceTest {
             new AppProperties.Jwt(SECRET, Duration.ofMinutes(15), Duration.ofDays(7), "citu-ojt-test"),
             new AppProperties.Cors(List.of("http://localhost:5173")),
             new AppProperties.Cookie(false),
-            new AppProperties.Seed(false, null, null, null, null, null, null)
+            new AppProperties.Seed(false, null, null, null, null, null, null, null)
     );
 
     @Test

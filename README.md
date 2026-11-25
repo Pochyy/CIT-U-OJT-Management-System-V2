@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_6_NOTES.md`](./docs/PHASE_6_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_7_NOTES.md`](./docs/PHASE_7_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
 ## Stack
 
@@ -83,7 +83,7 @@ cd ../frontend
 npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 ```
 
-## Current scope (Phases 1–6)
+## Current scope (Phases 1–7)
 
 - Monorepo scaffold, Tailwind design tokens, lazy-loaded routing shell.
 - JWT access token + rotating refresh cookie, `@PreAuthorize` RBAC, ownership-ready principal.
@@ -99,6 +99,7 @@ npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 - Attendance clock-in/out with idempotency, Manila timezone, late status, derived absences, hours ledger, and coordinator CSV export.
 - Role-scoped messaging, announcement authoring/feeds, server-generated certificates with public verification, and optional email delivery.
 - Login rate limiting, refresh-token cleanup, production config guards, Docker packaging, Testcontainers integration test, Playwright E2E, and a small initial bundle.
+- Account lifecycle: email verification, password reset/change, role-aware profiles/settings, session listing and revocation.
 - Dev-only seed accounts, CI pipeline.
 
 ## CI
@@ -112,8 +113,11 @@ GitHub Actions runs three jobs on `v2`: frontend lint/typecheck/Vitest/build, ba
 ## Security notes
 
 - Access tokens live in memory only; refresh tokens are httpOnly cookies.
-- Login failures are rate-limited per IP and identifier; expired refresh tokens are purged daily.
+- Login, password-reset, and email-verification requests are rate-limited; expired refresh and account tokens are purged daily.
+- Passwords require at least 10 characters with upper/lowercase, a number, and a symbol.
+- Email verification links and password-reset links are single-use and expire after 24 hours / 30 minutes respectively.
+- Changing or resetting a password revokes every refresh-token family for the account.
 - Document and certificate access are owner-checked; coordinators can review all submissions.
-- No production credentials are committed; `.env` is ignored and the prod profile fails fast without DB, JWT, and CORS env vars.
+- No production credentials are committed; `.env` is ignored and the prod profile fails fast without DB, JWT, CORS, and frontend URL env vars.
 - The dev seeder is disabled outside the `dev` profile.
-- Email delivery is optional and disabled by default.
+- Email delivery is optional and disabled by default. In the dev profile, disabled mail logs the verification/reset link to the API log.

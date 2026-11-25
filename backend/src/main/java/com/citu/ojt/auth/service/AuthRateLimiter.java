@@ -13,47 +13,44 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 @Component
-public class LoginRateLimiter {
+public class AuthRateLimiter {
 
-    static final int MAX_FAILURES = 5;
-    static final Duration WINDOW = Duration.ofMinutes(15);
-
-    private final ConcurrentMap<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, Deque<Instant>> attempts = new ConcurrentHashMap<>();
     private final Clock clock;
 
-    public LoginRateLimiter(Clock clock) {
+    public AuthRateLimiter(Clock clock) {
         this.clock = clock;
     }
 
-    public void checkAllowed(String key) {
-        failures.compute(key, (ignored, queue) -> {
-            Deque<Instant> pruned = prune(queue);
-            if (pruned.size() >= MAX_FAILURES) {
+    public void check(String key, int limit, Duration window) {
+        attempts.compute(key, (ignored, queue) -> {
+            Deque<Instant> pruned = prune(queue, window);
+            if (pruned.size() >= limit) {
                 throw new ApiException(
                         HttpStatus.TOO_MANY_REQUESTS,
                         "TOO_MANY_ATTEMPTS",
-                        "Too many failed login attempts. Try again later."
+                        "Too many attempts. Please try again later."
                 );
             }
             return pruned;
         });
     }
 
-    public void recordFailure(String key) {
-        failures.compute(key, (ignored, queue) -> {
-            Deque<Instant> pruned = prune(queue);
+    public void record(String key, Duration window) {
+        attempts.compute(key, (ignored, queue) -> {
+            Deque<Instant> pruned = prune(queue, window);
             pruned.addLast(Instant.now(clock));
             return pruned;
         });
     }
 
     public void clear(String key) {
-        failures.remove(key);
+        attempts.remove(key);
     }
 
-    private Deque<Instant> prune(Deque<Instant> queue) {
+    private Deque<Instant> prune(Deque<Instant> queue, Duration window) {
         Deque<Instant> pruned = queue == null ? new ArrayDeque<>() : queue;
-        Instant cutoff = Instant.now(clock).minus(WINDOW);
+        Instant cutoff = Instant.now(clock).minus(window);
         while (!pruned.isEmpty() && pruned.peekFirst().isBefore(cutoff)) {
             pruned.removeFirst();
         }

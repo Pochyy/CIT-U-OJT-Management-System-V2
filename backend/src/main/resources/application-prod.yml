@@ -5,6 +5,7 @@ spring:
     password: ${DB_PASSWORD}
 
 app:
+  frontend-url: ${APP_FRONTEND_URL}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS}
   jwt:

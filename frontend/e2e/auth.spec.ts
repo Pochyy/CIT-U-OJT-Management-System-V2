@@ -29,3 +29,50 @@ test('student cannot open the coordinator portal', async ({ page }) => {
   await expect(page).toHaveURL(/\/student$/)
   await expect(page.getByRole('heading', { name: 'Student dashboard' })).toBeVisible()
 })
+
+test('student updates their profile and can sign out all sessions', async ({ page }) => {
+  await signIn(page, '2026-0001', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/student$/)
+
+  await page.getByRole('link', { name: 'Profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+
+  await page.getByLabel('Phone').fill('+63 917 123 4567')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('Your profile has been updated.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Security' }).click()
+  await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible()
+  await expect(page.getByText('This device')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out all devices' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('forgot password shows a generic confirmation', async ({ page }) => {
+  await page.goto('/forgot-password')
+  await page.getByLabel('Account email').fill('student2026@citu.edu')
+  await page.getByRole('button', { name: 'Send reset link' }).click()
+  await expect(page.getByText('Check your inbox')).toBeVisible()
+})
+
+test('company profile renders the company fields', async ({ page }) => {
+  await signIn(page, 'company@example.com', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/company$/)
+
+  await page.getByRole('link', { name: 'Company profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await expect(page.getByLabel('Company name')).toHaveValue('Demo Partner Company')
+  await expect(page.getByLabel('Website')).toHaveValue('https://example.com')
+})
+
+test('coordinator profile renders the coordinator fields', async ({ page }) => {
+  await signIn(page, 'coordinator@citu.edu', 'ChangeMe123!')
+  await expect(page).toHaveURL(/\/coordinator$/)
+
+  await page.getByRole('link', { name: 'Profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await expect(page.getByLabel('Employee number')).toHaveValue('COORD-0001')
+  await expect(page.getByLabel('Campus')).toHaveValue('CIT-U Main Campus')
+})

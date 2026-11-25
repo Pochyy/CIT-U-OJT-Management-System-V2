@@ -51,6 +51,7 @@ export function RegisterPage() {
     resolver: zodResolver(registerStudentSchema),
     defaultValues: {
       studentNumber: '',
+      email: '',
       firstName: '',
       lastName: '',
       studentPassword: '',
@@ -100,13 +101,16 @@ export function RegisterPage() {
       const { studentPassword, ...rest } = values
       await registerStudent({
         ...rest,
+        email: values.email || undefined,
         password: studentPassword,
         program: values.program || undefined,
         phone: values.phone || undefined,
       })
       setSuccess({
         title: 'Student account created',
-        message: 'Sign in to upload your OJT requirements and track verification status.',
+        message: values.email
+          ? 'Check your email for a verification link, then sign in to upload your OJT requirements.'
+          : 'Sign in to upload your OJT requirements and track verification status.',
       })
     } catch (error) {
       setServerError(error instanceof Error ? error.message : 'Unable to register this account.')
@@ -252,6 +256,16 @@ export function RegisterPage() {
                   {...studentForm.register('studentNumber')}
                 />
 
+                <Input
+                  label="Email (optional)"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="student@citu.edu"
+                  hint="Used for password recovery and verification."
+                  error={studentForm.formState.errors.email?.message}
+                  {...studentForm.register('email')}
+                />
+
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Input
                     label="First name"
@@ -285,6 +299,7 @@ export function RegisterPage() {
                     label="Password"
                     type="password"
                     autoComplete="new-password"
+                    hint="At least 10 characters with upper/lowercase, a number, and a symbol."
                     error={studentForm.formState.errors.studentPassword?.message}
                     {...studentForm.register('studentPassword')}
                   />
@@ -359,6 +374,7 @@ export function RegisterPage() {
                     label="Password"
                     type="password"
                     autoComplete="new-password"
+                    hint="At least 10 characters with upper/lowercase, a number, and a symbol."
                     error={companyForm.formState.errors.companyPassword?.message}
                     {...companyForm.register('companyPassword')}
                   />
@@ -425,6 +441,7 @@ export function RegisterPage() {
                     label="Password"
                     type="password"
                     autoComplete="new-password"
+                    hint="At least 10 characters with upper/lowercase, a number, and a symbol."
                     error={coordinatorForm.formState.errors.coordinatorPassword?.message}
                     {...coordinatorForm.register('coordinatorPassword')}
                   />

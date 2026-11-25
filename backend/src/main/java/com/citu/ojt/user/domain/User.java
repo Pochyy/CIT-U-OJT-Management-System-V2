@@ -35,6 +35,9 @@ public class User {
     @Column(nullable = false, length = 32)
     private UserStatus status = UserStatus.PENDING_VERIFICATION;
 
+    @Column(name = "email_verified_at")
+    private LocalDateTime emailVerifiedAt;
+
     @Column(name = "first_name", length = 100)
     private String firstName;
 
@@ -87,6 +90,14 @@ public class User {
 
     public void setStatus(UserStatus status) {
         this.status = status;
+    }
+
+    public LocalDateTime getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
+
+    public void setEmailVerifiedAt(LocalDateTime emailVerifiedAt) {
+        this.emailVerifiedAt = emailVerifiedAt;
     }
 
     public String getFirstName() {

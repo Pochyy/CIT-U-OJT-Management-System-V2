@@ -34,12 +34,24 @@ describe('registration schemas', () => {
   it('accepts a valid student registration', () => {
     const result = registerStudentSchema.safeParse({
       studentNumber: '2026-9999',
+      email: 'student@citu.edu',
+      firstName: 'Demo',
+      lastName: 'Student',
+      studentPassword: 'Password123!',
+      confirmPassword: 'Password123!',
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects a weak student password', () => {
+    const result = registerStudentSchema.safeParse({
+      studentNumber: '2026-9999',
       firstName: 'Demo',
       lastName: 'Student',
       studentPassword: 'password123',
       confirmPassword: 'password123',
     })
-    expect(result.success).toBe(true)
+    expect(result.success).toBe(false)
   })
 
   it('rejects mismatched student passwords', () => {
@@ -47,8 +59,8 @@ describe('registration schemas', () => {
       studentNumber: '2026-9999',
       firstName: 'Demo',
       lastName: 'Student',
-      studentPassword: 'password123',
-      confirmPassword: 'different123',
+      studentPassword: 'Password123!',
+      confirmPassword: 'Different123!',
     })
     expect(result.success).toBe(false)
   })
@@ -59,8 +71,8 @@ describe('registration schemas', () => {
       email: 'not-an-email',
       firstName: 'Ana',
       lastName: 'Cruz',
-      companyPassword: 'password123',
-      confirmPassword: 'password123',
+      companyPassword: 'Password123!',
+      confirmPassword: 'Password123!',
     })
     expect(result.success).toBe(false)
   })
@@ -70,8 +82,8 @@ describe('registration schemas', () => {
       inviteToken: '',
       firstName: 'New',
       lastName: 'Coordinator',
-      coordinatorPassword: 'password123',
-      confirmPassword: 'password123',
+      coordinatorPassword: 'Password123!',
+      confirmPassword: 'Password123!',
     })
     expect(result.success).toBe(false)
   })

@@ -21,11 +21,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
 public class AuthService {
+
+    private static final int MAX_LOGIN_FAILURES = 5;
+    private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
 
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
@@ -34,7 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AppProperties properties;
-    private final LoginRateLimiter loginRateLimiter;
+    private final AuthRateLimiter authRateLimiter;
     private final Clock clock;
 
     public AuthService(
@@ -45,7 +49,7 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             AppProperties properties,
-            LoginRateLimiter loginRateLimiter,
+            AuthRateLimiter authRateLimiter,
             Clock clock
     ) {
         this.userRepository = userRepository;
@@ -55,14 +59,14 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.properties = properties;
-        this.loginRateLimiter = loginRateLimiter;
+        this.authRateLimiter = authRateLimiter;
         this.clock = clock;
     }
 
     @Transactional
     public AuthResult login(LoginRequest request, String userAgent, String ipAddress) {
         String rateKey = rateKey(ipAddress, request.login());
-        loginRateLimiter.checkAllowed(rateKey);
+        authRateLimiter.check(rateKey, MAX_LOGIN_FAILURES, LOGIN_WINDOW);
 
         User user;
         try {
@@ -75,12 +79,12 @@ public class AuthService {
             assertAccountUsable(user);
         } catch (ApiException ex) {
             if (ex.getStatus() == HttpStatus.UNAUTHORIZED || ex.getStatus() == HttpStatus.FORBIDDEN) {
-                loginRateLimiter.recordFailure(rateKey);
+                authRateLimiter.record(rateKey, LOGIN_WINDOW);
             }
             throw ex;
         }
 
-        loginRateLimiter.clear(rateKey);
+        authRateLimiter.clear(rateKey);
         return issueTokens(user, UUID.randomUUID().toString(), userAgent, ipAddress);
     }
 

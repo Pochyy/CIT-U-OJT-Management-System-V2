@@ -20,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Component
 @Profile("dev")
 public class DevDataSeeder implements ApplicationRunner {
@@ -94,11 +96,22 @@ public class DevDataSeeder implements ApplicationRunner {
         if (isBlank(seed.studentNumber()) || isBlank(seed.studentPassword())) {
             return;
         }
-        if (studentProfileRepository.existsByStudentNumber(seed.studentNumber())) {
+
+        var existing = studentProfileRepository.findByStudentNumber(seed.studentNumber());
+        if (existing.isPresent()) {
+            User user = existing.get().getUser();
+            if ((user.getEmail() == null || user.getEmail().isBlank())
+                    && !isBlank(seed.studentEmail())
+                    && !userRepository.existsByEmailIgnoreCase(seed.studentEmail())) {
+                user.setEmail(seed.studentEmail());
+                user.setEmailVerifiedAt(LocalDateTime.now());
+                userRepository.save(user);
+                log.info("Backfilled dev student email: {}", seed.studentEmail());
+            }
             return;
         }
 
-        User user = createUser(null, seed.studentPassword(), Role.STUDENT, "Demo", "Student");
+        User user = createUser(seed.studentEmail(), seed.studentPassword(), Role.STUDENT, "Demo", "Student");
 
         StudentProfile student = new StudentProfile();
         student.setUser(user);
@@ -149,6 +162,7 @@ public class DevDataSeeder implements ApplicationRunner {
         user.setPasswordHash(passwordEncoder.encode(rawPassword));
         user.setRole(role);
         user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerifiedAt(LocalDateTime.now());
         user.setFirstName(firstName);
         user.setLastName(lastName);
         return userRepository.save(user);

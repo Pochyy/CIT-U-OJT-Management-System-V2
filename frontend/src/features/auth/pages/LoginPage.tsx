@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { GraduationCap, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/auth-context'
 import { loginSchema, type LoginInput } from '@/features/auth/schemas'
@@ -15,7 +15,14 @@ import { Input } from '@/shared/ui/Input'
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [serverError, setServerError] = useState<string | null>(null)
+  const statusMessage =
+    searchParams.get('passwordChanged') === '1'
+      ? 'Your password was changed. Sign in with your new password.'
+      : searchParams.get('verified') === '1'
+        ? 'Your email is verified. Sign in to continue.'
+        : null
 
   const {
     register,
@@ -95,6 +102,8 @@ export function LoginPage() {
             </div>
 
             <form className="mt-8 space-y-5" onSubmit={onSubmit} noValidate>
+              {statusMessage ? <Alert tone="success">{statusMessage}</Alert> : null}
+
               <Input
                 label="Student number or email"
                 autoComplete="username"
@@ -112,6 +121,15 @@ export function LoginPage() {
                 {...register('password')}
               />
 
+              <div className="flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-brand-800 hover:text-brand-600"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
               {serverError ? <Alert tone="error">{serverError}</Alert> : null}
 
               <Button type="submit" fullWidth disabled={isSubmitting}>
@@ -123,6 +141,13 @@ export function LoginPage() {
               New to the portal?{' '}
               <Link to="/register" className="font-semibold text-brand-800 hover:text-brand-600">
                 Create an account
+              </Link>
+            </p>
+
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Need to verify your email?{' '}
+              <Link to="/verify-email" className="font-semibold text-brand-800 hover:text-brand-600">
+                Resend a link
               </Link>
             </p>
           </Card>

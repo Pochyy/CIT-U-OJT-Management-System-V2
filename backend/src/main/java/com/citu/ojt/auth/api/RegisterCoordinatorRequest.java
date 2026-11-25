@@ -7,7 +7,7 @@ public record RegisterCoordinatorRequest(
         @NotBlank String inviteToken,
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,
-        @NotBlank @Size(min = 8, max = 72) String password,
+        @NotBlank @Size(min = 10, max = 72) String password,
         @NotBlank String confirmPassword,
         @Size(max = 150) String department,
         @Size(max = 150) String program,

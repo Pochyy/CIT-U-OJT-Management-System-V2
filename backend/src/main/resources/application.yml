@@ -55,6 +55,7 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  frontend-url: ${APP_FRONTEND_URL:http://localhost:5174}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
   jwt:
@@ -69,6 +70,7 @@ app:
     coordinator-email: ${APP_SEED_COORDINATOR_EMAIL:coordinator@citu.edu}
     coordinator-password: ${APP_SEED_COORDINATOR_PASSWORD:ChangeMe123!}
     student-number: ${APP_SEED_STUDENT_NUMBER:2026-0001}
+    student-email: ${APP_SEED_STUDENT_EMAIL:student2026@citu.edu}
     student-password: ${APP_SEED_STUDENT_PASSWORD:ChangeMe123!}
     company-email: ${APP_SEED_COMPANY_EMAIL:company@example.com}
     company-password: ${APP_SEED_COMPANY_PASSWORD:ChangeMe123!}

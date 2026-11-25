@@ -61,7 +61,7 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
     @Mock
-    private LoginRateLimiter loginRateLimiter;
+    private AuthRateLimiter authRateLimiter;
 
     private AuthService authService;
     private Clock clock;
@@ -72,7 +72,7 @@ class AuthServiceTest {
                 new AppProperties.Jwt(SECRET, Duration.ofMinutes(15), Duration.ofDays(7), "citu-ojt-test"),
                 new AppProperties.Cors(List.of("http://localhost:5173")),
                 new AppProperties.Cookie(false),
-                new AppProperties.Seed(false, null, null, null, null, null, null)
+                new AppProperties.Seed(false, null, null, null, null, null, null, null)
         );
         clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         authService = new AuthService(
@@ -83,7 +83,7 @@ class AuthServiceTest {
                 passwordEncoder,
                 jwtService,
                 properties,
-                loginRateLimiter,
+                authRateLimiter,
                 clock
         );
 
