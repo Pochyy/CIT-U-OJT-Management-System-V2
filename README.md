@@ -1,6 +1,6 @@
 # CIT-U OJT Management System — V2
 
-V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_11_NOTES.md`](./docs/PHASE_11_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
+V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). The consolidated before/after, verification, and readiness report is [`docs/FINAL_REPORT.md`](./docs/FINAL_REPORT.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_11_NOTES.md`](./docs/PHASE_11_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
 ## Stack
 
@@ -107,7 +107,7 @@ npm run test:e2e  # requires backend + MySQL + Playwright Chromium
 
 ## CI
 
-GitHub Actions runs three jobs on `v2`: frontend lint/typecheck/Vitest/build, backend `mvn verify`, and a Playwright E2E job against a MySQL service.
+GitHub Actions runs three jobs on `main` (and on `v2` during the migration): frontend lint/typecheck/Vitest/build, backend `mvn verify`, and a Playwright E2E job against a MySQL service.
 
 ## Storage
 
