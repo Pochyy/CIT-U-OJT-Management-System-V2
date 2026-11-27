@@ -2,6 +2,8 @@
 
 V2 rebuild of the CIT-U OJT internship management system. The V1 audit and roadmap live in [`V2_ROADMAP.md`](./V2_ROADMAP.md). The consolidated before/after, verification, and readiness report is [`docs/FINAL_REPORT.md`](./docs/FINAL_REPORT.md). Delivery notes: [`docs/PHASE_1_NOTES.md`](./docs/PHASE_1_NOTES.md) through [`docs/PHASE_11_NOTES.md`](./docs/PHASE_11_NOTES.md). Operations and troubleshooting: [`docs/RUNBOOK.md`](./docs/RUNBOOK.md).
 
+Canonical repository: [`Pochyy/CIT-U-OJT-Management-System-V2`](https://github.com/Pochyy/CIT-U-OJT-Management-System-V2).
+
 ## Stack
 
 | Layer | Technology |

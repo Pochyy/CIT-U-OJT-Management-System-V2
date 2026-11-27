@@ -1,12 +1,12 @@
 # CIT-U OJT Management System V2 - Final Report
 
-Status: **Phase 0-11 complete; Phase 12 not started**
+Status: **Phase 0-11 complete; Phase 12 not started; repository migration complete**
 
 Baseline implementation commit: `13f686f` (`feat(phase-11): add evaluations, completion sign-off, and certificate lifecycle`)
 
-Report date: 2026-11-26
+Report date: 2026-11-27
 
-Repository: `https://github.com/Pochyy/citumanagementsystem` (original), migrated to `https://github.com/Pochyy/CIT-U-OJT-Management-System-V2` on branch `main`.
+Repository: canonical copy at `https://github.com/Pochyy/CIT-U-OJT-Management-System-V2` on branch `main`. The original `v2` branch at `https://github.com/Pochyy/citumanagementsystem` was deleted after verification and owner approval.
 
 ---
 
@@ -303,10 +303,10 @@ Recommended before real production use: complete Phase 12 supervisor access, add
 
 | Ref | Commit | Status |
 |---|---|---|
-| `master` | `b406847ce24b0e761059b6feefe95e95c44760ac` | Original team branch; untouched |
-| `Final` | `0bcda61efb6950ea37b383d4f2da125d528729a1` | Original team branch; untouched |
-| `v2` (original) | `13f686f` before this report; report commit is the final head | Pending verification and owner-approved deletion |
-| `main` (new repository) | Same tree and history as the final `v2` head | Canonical standalone copy |
+| `master` (original) | `b406847ce24b0e761059b6feefe95e95c44760ac` | Original team branch; untouched |
+| `Final` (original) | `0bcda61efb6950ea37b383d4f2da125d528729a1` | Original team branch; untouched |
+| `v2` (original) | `5fda90b6a2d3fac4246960280c14b6d52c366d6d` | Deleted after verification and owner approval |
+| `main` (new repository) | `5fda90b6a2d3fac4246960280c14b6d52c366d6d` before the migration-status commit | Canonical standalone copy |
 
 The new repository is:
 
@@ -314,12 +314,12 @@ The new repository is:
 
 Migration rules:
 
-- Only the V2 work is copied; no `master`, `Final`, or teammate branches are moved.
+- Only the V2 work was copied; no `master`, `Final`, or teammate branches were moved.
 - The local-only `LOCAL_FUTURE_IDEAS.md` is not committed or copied.
-- The original `v2` branch is deleted only after the owner verifies the new repository and gives explicit approval.
-- A local Git bundle should be kept until deletion is verified.
+- The original `v2` branch was deleted only after the owner verified the new repository and gave explicit approval.
+- A local Git bundle was retained until deletion was verified.
 
-CI triggers were updated to run on both `main` and `v2` during the migration. After the original `v2` is deleted, `main` remains the canonical trigger.
+CI triggers were updated to run on both `main` and `v2` during the migration. The original `v2` is now deleted; `main` is the canonical trigger.
 
 ---
 
